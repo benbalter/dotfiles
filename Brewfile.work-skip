@@ -22,6 +22,7 @@ mas *
 !cask displaylink
 !cask elgato-control-center
 !cask elgato-stream-deck
+!cask karabiner-elements
 !cask openlogi
 
 # Already on the work Mac, installed by hand; adopt it once with
