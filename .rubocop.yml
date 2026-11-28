@@ -4,14 +4,6 @@ Layout/LineLength:
 Naming/AccessorMethodName:
   Enabled: false
 
-Lint/SuppressedException:
-  Exclude:
-    - .pryrc
-
-Lint/UselessAssignment:
-  Exclude:
-    - .pryrc
-
 AllCops:
   NewCops: enable
   TargetRubyVersion: 3.4

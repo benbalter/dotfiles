@@ -27,11 +27,6 @@
 [gpg "ssh"]
 	program = /Applications/1Password.app/Contents/MacOS/op-ssh-sign
 
-# Zed (installed via Brewfile cask) on macOS; .gitconfig's `code --wait`
-# remains the default on Linux and in Codespaces
-[core]
-	editor = zed --wait
-
 # fsmonitor runs a per-repo daemon that watches for file changes, so `git
 # status` stops walking the whole tree. macOS only: git's built-in daemon
 # doesn't support Linux (Codespaces).
@@ -39,11 +34,11 @@
 	fsmonitor = true
 
 # Clickable file names in delta's diffs (Ghostty supports OSC 8 links; less
-# needs -R, which LESS sets). zed:// opens the file at that line in Zed rather
-# than handing a bare file:// to Finder.
+# needs -R, which LESS sets). vscode:// opens the file at that line in VS Code
+# rather than handing a bare file:// to Finder.
 [delta]
 	hyperlinks = true
-	hyperlinks-file-link-format = "zed://file{path}:{line}"
+	hyperlinks-file-link-format = "vscode://file{path}:{line}"
 
 # Hooks copied into every new clone; see the pre-commit hook for why this
 # isn't a global core.hooksPath. Gitleaks is a macOS (Brewfile) tool, so this

@@ -33,7 +33,7 @@
 
 ### Configuration
 
-- Dotfiles (`.gitconfig`, `.zshrc`, `.irbrc`, etc.) symlinked into `~`
+- Dotfiles (`.gitconfig`, `.zshrc`, etc.) symlinked into `~`
 - Shell aliases and globals (`lib/`)
 - Launch agents to keep Downloads tidy and dependencies up to date (`Library/`)
 - macOS system and user defaults (`config.yml`)
@@ -50,7 +50,7 @@ The `Brewfile` manages formulae, casks, Mac App Store apps, and VS Code extensio
 | Languages      | Ruby, Node, Python (pinned via mise), Go, Rust |
 | Dev tools      | git, gh, delta, fzf, ripgrep, jq, mise, uv     |
 | Linters        | shellcheck, shfmt, actionlint, vale            |
-| Infrastructure | tfsec, docker, act                             |
+| Infrastructure | docker, act                                    |
 | Applications   | Ghostty, VS Code, 1Password, Chrome, and more  |
 
 ## Personal and work Macs

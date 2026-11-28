@@ -92,8 +92,6 @@ brew 'hadolint'
 brew 'harper'
 # Process manager for Procfile-based applications
 brew 'hivemind'
-# User-friendly cURL replacement (command-line HTTP client)
-brew 'httpie'
 # Tools and libraries to manipulate images in select formats
 brew 'imagemagick'
 # Convert images to PDF via direct JPEG inclusion
@@ -168,8 +166,6 @@ brew 'terminal-notifier'
 brew 'tesseract-lang'
 # Drop-in replacement for Terraform. Infrastructure as Code Tool
 brew 'opentofu'
-# Static analysis security scanner for your terraform code
-brew 'tfsec'
 # Clean up files in directories based on their age
 brew 'tmpreaper'
 # Very fast implementation of tldr in Rust
@@ -299,8 +295,6 @@ cask 'visual-studio-code'
 cask 'whatcable'
 # Full-featured companion app to the YubiKey
 cask 'yubico-authenticator'
-# Multiplayer code editor
-# cask 'zed' # PROPOSED REMOVAL: last opened 14 days ago
 # Video communication and virtual meeting platform
 cask 'zoom'
 mas '1Password for Safari', id: 1_569_813_296

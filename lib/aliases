@@ -98,15 +98,6 @@ fi
 # help; `difft -u` is an error), which breaks muscle memory and pasted
 # commands. Use `fd`, `rg` and `difft` directly.
 
-# Zed: open the given paths, or the current directory (like oh-my-zsh's vsc)
-zd() {
-	if [ $# -gt 0 ]; then
-		zed "$@"
-	else
-		zed .
-	fi
-}
-
 # Script/*
 alias sb="script/bootstrap"
 alias sc="script/lint"

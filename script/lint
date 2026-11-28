@@ -77,7 +77,7 @@ lint "Checking git config syntax" git_config_syntax .gitconfig .gitconfig.macos
 lint "Linting GitHub Actions workflows" actionlint
 # bundle exec, so the Gemfile's rubocop pin applies rather than whatever
 # version happens to be installed.
-lint "Linting Ruby files" bundle exec rubocop --force-exclusion .irbrc .pryrc Gemfile
+lint "Linting Ruby files" bundle exec rubocop --force-exclusion Gemfile
 # .rubocop.yml excludes the Brewfile, and nothing in CI runs brew bundle, so a
 # syntax error would first surface in a nightly `up`.
 lint "Checking Brewfile syntax" ruby -c Brewfile

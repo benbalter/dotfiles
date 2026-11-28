@@ -41,9 +41,7 @@ dotfiles_files_common:
   - .gitconfig
   - .gnupg/gpg.conf
   - .hushlogin
-  - .irbrc
   - .npmrc
-  - .pryrc
   - .remarkrc
   - .ripgreprc
   - .yamllint
@@ -60,7 +58,6 @@ dotfiles_files_common:
   # Mirrors Claude Code's Bash hooks, plugins and MCP servers into OpenCode
   - .config/opencode/plugins/claude-code.ts
   - .config/starship.toml
-  - .config/zed/settings.json
 
 # Dotfiles symlinked into $HOME on macOS only; install.sh skips them
 dotfiles_files_macos:
@@ -121,8 +118,13 @@ dotfiles_files: "{{ dotfiles_files_common + dotfiles_files_macos }}"
 # survives. Removing the file from the repo alone left a dangling symlink.
 dotfiles_retired:
   # Mackup's Dropbox backup went stale for years, and a `mackup restore`
-  # would replace repo-managed links (.pryrc, .npmrc) with old copies.
+  # would replace repo-managed links (.npmrc) with old copies.
   - .mackup.cfg
+  # An rvm-era gemset hack and config for pry, which mise's Ruby doesn't have.
+  - .irbrc
+  - .pryrc
+  # Zed was removed; VS Code is the editor.
+  - .config/zed/settings.json
   # atuin was dropped for fzf's Ctrl-R; its history database in
   # ~/.local/share/atuin is left in place.
   - .config/atuin/config.toml
@@ -733,7 +735,6 @@ spotlight_exclusions:
   # Package stores and editor tooling: nothing anyone searches for, re-indexed
   # on every install or update.
   - ~/Library/pnpm
-  - ~/Library/Application Support/Zed
   - ~/Library/Application Support/circup
   - ~/Library/Application Support/Code - Insiders
   # Windows bottles and game files.
