@@ -100,6 +100,18 @@ if [ "$(uname)" = "Darwin" ]; then
 	fi
 fi
 
+# .zshrc turns off oh-my-zsh's per-shell completion audit (about 14ms a start),
+# so run it here instead: a completion dir writable by someone else lets them
+# run code in every new shell.
+if [ "$(uname)" = "Darwin" ] && command -v zsh >/dev/null; then
+	echo "==> Shell"
+	if insecure=$(zsh -ic 'autoload -Uz compaudit && compaudit' 2>/dev/null </dev/null); then
+		ok "completion dirs are owned by you or root and not world-writable"
+	else
+		bad "insecure completion dirs (fix with compaudit | xargs chmod g-w,o-w): $(echo "$insecure" | tr '\n' ' ')"
+	fi
+fi
+
 # plist_string <plist> <key>: a top-level <string> value. sed, not plutil, so
 # this also runs (and is tested) where plutil doesn't exist.
 plist_string() {

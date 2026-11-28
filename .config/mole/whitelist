@@ -5,3 +5,9 @@
 # `cache` dir in a project and flags it as a build artifact; re-downloading
 # means 40GB+ and a Hugging Face login.
 ~/projects/fast-detect-gpt/cache
+
+# Shell caches. Deleting them made the next shell rebuild its completion dump
+# and the init caches .zshrc keeps (mise, starship, fzf, zoxide). oh-my-zsh
+# already rebuilds the dump itself when its version or fpath changes.
+~/.oh-my-zsh/cache
+~/.zcompdump*
