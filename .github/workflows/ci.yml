@@ -67,17 +67,16 @@ jobs:
       # setup), in each of the three runs below. Ansible's platform facts call
       # socket.getfqdn(), which alone took 70s here. Mapping the runner's
       # hostname in /etc/hosts didn't help: it ends in .local, which macOS
-      # resolves over multicast DNS. Renaming it to a plain HostName with an
-      # IPv4 hosts entry still left getfqdn() at 35s (it returned localhost),
-      # so this also maps ::1, in case the stall is the AAAA lookup, and
-      # renames LocalHostName and ComputerName to match. profile_tasks'
-      # "Gathering Facts" line in the playbook steps shows whether it worked.
+      # resolves over multicast DNS. Also tried, with no effect (still 35s per
+      # gathering, per profile_tasks): a plain HostName with an IPv4 hosts
+      # entry, and on top of that renaming LocalHostName and ComputerName and
+      # mapping ::1. The rename stays as the least-bad starting point; the
+      # next idea is finding which lookup getfqdn() blocks on, not another
+      # rename.
       - name: Resolve the runner's hostname locally
         run: |
-          for name in HostName LocalHostName ComputerName; do
-            sudo scutil --set "$name" ci-runner
-          done
-          printf '127.0.0.1 ci-runner\n::1 ci-runner\n' | sudo tee -a /etc/hosts
+          sudo scutil --set HostName ci-runner
+          echo "127.0.0.1 ci-runner" | sudo tee -a /etc/hosts
 
       - name: Run playbook
         run: script/ansible
