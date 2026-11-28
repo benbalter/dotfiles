@@ -1,5 +1,8 @@
 ---
 collections:
+  # profile_tasks, enabled in ansible.cfg
+  - name: ansible.posix
+    version: "2.2.2"
   - name: geerlingguy.mac
     version: "5.1.0"
   - name: community.general
