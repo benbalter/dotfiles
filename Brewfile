@@ -10,14 +10,10 @@ brew 'actionlint'
 brew 'age'
 # Bash Automated Testing System
 brew 'bats-core'
-# Resource monitor. C++ version and continuation of bashtop and bpytop
-brew 'btop'
 # Powerful, enterprise-ready, open source web server with automatic HTTPS
 brew 'caddy', restart_service: :changed
 # Statistics utility to count lines of code
 brew 'cloc'
-# Cross-platform make
-brew 'cmake'
 # Container runtimes on MacOS (and Linux) with minimal setup
 brew 'colima'
 # GNU File, Shell, and Text utilities
@@ -28,18 +24,12 @@ brew 'curl'
 brew 'docker'
 # Tool for managing dock items
 brew 'dockutil'
-# Disk Usage/Free Utility - a better 'df' alternative
-brew 'duf'
-# More intuitive version of du in rust
-brew 'dust'
 # Development kit for the Java programming language
 brew 'openjdk'
 # Validate EPUB files, version 2.0 and later
 brew 'epubcheck'
 # Make creating custom firmwares for ESP32/ESP8266 super easy
 brew 'esphome'
-# Read, write, modify, and display EXIF data on the command-line
-brew 'exif'
 # Perl lib for reading and writing EXIF metadata
 brew 'exiftool'
 # Modern, maintained replacement for ls
@@ -64,8 +54,6 @@ brew 'git'
 brew 'git-delta'
 # Structural diff that understands syntax
 brew 'difftastic'
-# Quickly rewrite git repository history
-brew 'git-filter-repo'
 # Git extension for versioning large files
 brew 'git-lfs'
 # Audit git repos for secrets
@@ -78,10 +66,6 @@ brew 'gnu-sed'
 brew 'gnupg'
 # Use Realtek DVB-T dongles as a cheap SDR
 brew 'librtlsdr'
-# Ping, but with a graph
-brew 'gping'
-# Colorize logfiles and command output
-brew 'grc'
 # GNU grep, egrep and fgrep
 brew 'grep'
 # Low cost software radio platform
@@ -90,18 +74,8 @@ brew 'hackrf'
 brew 'hadolint'
 # Grammar Checker for Developers
 brew 'harper'
-# Process manager for Procfile-based applications
-brew 'hivemind'
 # Tools and libraries to manipulate images in select formats
 brew 'imagemagick'
-# Convert images to PDF via direct JPEG inclusion
-brew 'img2pdf'
-# Tool to measure maximum TCP and UDP bandwidth
-brew 'iperf'
-# JSON diff and patch
-brew 'jd'
-# Command-line pager for JSON data
-brew 'jless'
 # Lightweight and flexible command-line JSON processor
 brew 'jq'
 # Domain specific configuration language for defining JSON data
@@ -116,12 +90,8 @@ brew 'lychee'
 brew 'mole'
 # Mac App Store command-line interface
 brew 'mas'
-# Java-based project management
-brew 'maven'
 # Polyglot runtime manager (asdf rust clone)
 brew 'mise'
-# 'traceroute' and 'ping' in a single tool
-brew 'mtr'
 # Port scanning utility for large networks
 brew 'nmap'
 # Adds an OCR text layer to scanned PDF files
@@ -138,8 +108,6 @@ brew 'pinentry-mac'
 brew 'pipx'
 # Fast, disk space efficient package manager
 brew 'pnpm'
-# Protocol buffers (Google's data interchange format)
-brew 'protobuf'
 # Fast, efficient and secure backup program
 brew 'restic'
 # Search tool like grep and The Silver Searcher
@@ -160,8 +128,6 @@ brew 'zsh-syntax-highlighting'
 brew 'fzf-tab'
 # bat wrappers: batman, batgrep, batwatch, batdiff, prettybat
 brew 'bat-extras'
-# Send macOS notifications from the command line (used by bgnotify)
-brew 'terminal-notifier'
 # Enables extra languages support for Tesseract
 brew 'tesseract-lang'
 # Drop-in replacement for Terraform. Infrastructure as Code Tool
@@ -174,20 +140,14 @@ brew 'tealdeer'
 brew 'utiluti'
 # Extremely fast Python package installer and resolver, written in Rust
 brew 'uv'
-# GNU diction and style
-brew 'diction'
 # Syntax-aware linter for prose
 brew 'vale'
-# Image processing library
-brew 'vips'
 # Convert HTML to PDF
 brew 'weasyprint'
 # Internet file retriever
 brew 'wget'
 # Linter for YAML files
 brew 'yamllint'
-# JavaScript package manager
-brew 'yarn'
 # Friendly and fast tool for sending HTTP requests
 brew 'xh'
 # Process YAML, JSON, XML, CSV and properties documents from the CLI

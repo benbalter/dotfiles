@@ -66,17 +66,12 @@ cask languagetool-desktop
 
 # Network probing: a port scan or bandwidth test from a corporate Mac can
 # trip intrusion alerts, and acceptable-use policies often forbid scanning.
-# mtr and gping are milder, but send the same kind of probe traffic.
-brew iperf
 brew nmap
-brew mtr
-brew gping
 
-# Data-loss prevention watches for tools that move files off the Mac: rclone
-# syncs to cloud storage, and restic backs up to a remote store (script/backup
-# refuses to run on a work Mac anyway). GAM administers a Google Workspace
+# Data-loss prevention watches for tools that move files off the Mac: restic
+# backs up to a remote store (script/backup refuses to run on a work Mac
+# anyway). GAM administers a Google Workspace
 # domain; it's only here for script/chrome-policy, which skips a work Mac.
-mise rclone
 brew restic
 mise pipx:gam7
 
@@ -90,13 +85,10 @@ brew caddy
 # for Vale and Harper to lint prose in the editor.
 brew languagetool
 brew openjdk
-brew maven
 brew pandoc
 brew weasyprint
-brew diction
 brew ocrmypdf
 brew tesseract-lang
-brew img2pdf
 brew pdftk-java
 brew ghostscript
 
@@ -104,16 +96,11 @@ brew ghostscript
 # strip metadata before a screenshot goes anywhere public.
 brew ffmpeg
 brew imagemagick
-brew vips
-brew exif
 
 # Toolchains and cloud CLIs for personal projects, several hundred MB each.
 # Opt one back in (delete its line) if a work project needs it.
 brew rust
-brew cmake
-brew protobuf
 brew jsonnet
-brew hivemind
 
 # Unused on a work Mac: mas installs App Store apps, all skipped above, and
 # GPG has nothing to sign, since signing uses SSH keys (and is off there).
