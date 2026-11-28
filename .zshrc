@@ -40,11 +40,16 @@ if [[ $OSTYPE == darwin* ]]; then
   )
 fi
 
-# Skip oh-my-zsh's completion-dir audit on every start (about 14ms):
-# script/doctor runs compaudit instead, so a dir writable by someone else is
-# still caught. It also keeps Workbrew's apps working, whose completion files
-# are owned by the `workbrew` user and which the audit would skip.
-ZSH_DISABLE_COMPFIX="true"
+# Workbrew installs apps (e.g. Docker.app) as the `workbrew` user, so their
+# bundled completion files are owned by workbrew rather than us. compinit's
+# audit flags those as insecure and skips them. They are trusted local files,
+# so disable the audit (oh-my-zsh's sanctioned escape hatch for this case) --
+# only under Workbrew: elsewhere the audit catches completion dirs that really
+# are writable by someone else. (It saves no time: oh-my-zsh then runs
+# `compinit -u`, and compinit audits unless given -C.)
+if [ -x /opt/workbrew/bin/brew ]; then
+	ZSH_DISABLE_COMPFIX="true"
+fi
 
 # script/update runs oh-my-zsh's upgrade nightly. Left on, the built-in check
 # ran a `git pull` as a new shell started, which could race that job.
