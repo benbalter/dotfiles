@@ -43,10 +43,15 @@ export PATH
 # but that used to make the script always exit 0: the nightly job looked
 # healthy to launchctl and script/doctor no matter what broke. step records
 # each failed command instead, and the summary at the bottom exits 1.
+# Each step's duration also goes to the status file as `step=<seconds> <cmd>`,
+# so speeding up up starts from measurements (there was no per-step timing).
+# STATUS is set further down; the git pull step before it isn't timed.
 failed=""
 step() {
+	_step_start=$(date +%s)
 	"$@" || failed="$failed
     $*"
+	[ -z "${STATUS:-}" ] || echo "step=$(($(date +%s) - _step_start)) $*" >>"$STATUS"
 }
 
 # Headless, stdout is launchd's append-only log, which nothing else rotates.

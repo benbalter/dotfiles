@@ -133,6 +133,8 @@ refute_called() {
 	status_file="$FAKE_ROOT/.local/state/dotfiles/update-status"
 	grep -q "^finished=" "$status_file" || fail "$(cat "$status_file")"
 	! grep -q "^failed=" "$status_file" || fail "$(cat "$status_file")"
+	# Each step's duration is recorded, for finding the slow ones.
+	grep -qE "^step=[0-9]+ brew update$" "$status_file" || fail "$(cat "$status_file")"
 }
 
 @test "update trims the same log the launchd job writes" {
