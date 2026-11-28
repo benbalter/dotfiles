@@ -204,8 +204,6 @@ cask '1password-cli'
 cask 'adguard'
 # Inspect application bundles
 cask 'apparency'
-# Tool to flash OS images to SD cards & USB drives
-# cask 'balenaetcher' # PROPOSED REMOVAL: last opened 63 days ago
 # Monitors common persistence locations
 cask 'blockblock'
 # Utility that prevents the system from going to sleep
@@ -216,14 +214,10 @@ cask 'cleanshot'
 cask 'displaylink'
 # App to build and share containerised applications and microservices
 cask 'docker-desktop'
-# Elgato FACECAM configuration tool
-# cask 'elgato-camera-hub' # PROPOSED REMOVAL: last opened 15 days ago
 # Control your Elgato key lights
 cask 'elgato-control-center'
 # Assign keys, and then decorate and label them
 cask 'elgato-stream-deck'
-# Web browser
-# cask 'firefox' # PROPOSED REMOVAL: last opened 54 days ago
 cask 'font-hack-nerd-font'
 # Command-line interface for Google Cloud
 cask 'gcloud-cli'
@@ -247,8 +241,6 @@ cask 'hopper-disassembler'
 cask 'karabiner-elements'
 # Preview and audit Kindle eBooks
 cask 'kindle-previewer'
-# Tool to show what is persistently installed on the computer
-# cask 'knockknock' # PROPOSED REMOVAL: last opened 14 days ago
 # Grammar, spelling and style suggestions in all the writing apps
 cask 'languagetool-desktop'
 # Open-source firewall to block unknown outgoing connections
@@ -289,8 +281,6 @@ cask 'thaw'
 cask 'unclack'
 # Open-source code editor
 cask 'visual-studio-code'
-# Multimedia player
-# cask 'vlc' # PROPOSED REMOVAL: last opened 47 days ago
 # Menu bar app for USB-C cable diagnostics
 cask 'whatcable'
 # Full-featured companion app to the YubiKey

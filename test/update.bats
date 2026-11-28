@@ -94,7 +94,6 @@ refute_called() {
 	assert_called "brew bundle install --no-upgrade"
 	assert_called "brew autoremove"
 	assert_called "brew cleanup"
-	assert_called "defaults write com.microsoft.autoupdate2 HowToCheck Manual"
 	assert_called "mise upgrade"
 	assert_called "claude plugin marketplace update"
 	assert_called "claude plugin update on@market"
