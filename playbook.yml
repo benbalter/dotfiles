@@ -563,6 +563,15 @@
             | b64decode | from_json).get('plugins', {})
           changed_when: true
 
+        # Ponytail draws a cost/tokens band above the prompt every session.
+        # It has no setting for that, only `/ponytail band off`, which writes
+        # this flag file.
+        - name: Hide Ponytail's band above the Claude Code prompt
+          ansible.builtin.copy:
+            content: "off\n"
+            dest: "{{ claude_dir }}/.ponytail-band"
+            mode: "0644"
+
         - name: Check for the chrome-devtools MCP server
           ansible.builtin.command:
             cmd: claude mcp get chrome-devtools
