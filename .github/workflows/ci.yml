@@ -67,13 +67,17 @@ jobs:
       # setup), in each of the three runs below. Ansible's platform facts call
       # socket.getfqdn(), which alone took 70s here. Mapping the runner's
       # hostname in /etc/hosts didn't help: it ends in .local, which macOS
-      # resolves over multicast DNS. So rename it to a plain name first. The
-      # timing shows whether the lookup is now instant.
+      # resolves over multicast DNS. Renaming it to a plain HostName with an
+      # IPv4 hosts entry still left getfqdn() at 35s (it returned localhost),
+      # so this also maps ::1, in case the stall is the AAAA lookup, and
+      # renames LocalHostName and ComputerName to match. profile_tasks'
+      # "Gathering Facts" line in the playbook steps shows whether it worked.
       - name: Resolve the runner's hostname locally
         run: |
-          sudo scutil --set HostName ci-runner
-          echo "127.0.0.1 ci-runner" | sudo tee -a /etc/hosts
-          time python3 -c 'import socket; print(socket.getfqdn())'
+          for name in HostName LocalHostName ComputerName; do
+            sudo scutil --set "$name" ci-runner
+          done
+          printf '127.0.0.1 ci-runner\n::1 ci-runner\n' | sudo tee -a /etc/hosts
 
       - name: Run playbook
         run: script/ansible
@@ -122,6 +126,9 @@ jobs:
         with:
           path: ~/.local/share/mise
           key: ${{ runner.os }}-mise-${{ hashFiles('.config/mise/config.toml') }}
+          # A changed config.toml used to start from nothing; the last cache
+          # still holds most tools, so install and upgrade only fetch the rest.
+          restore-keys: ${{ runner.os }}-mise-
 
       - name: Install and verify mise-managed CLIs
         run: |
@@ -174,7 +181,9 @@ jobs:
           echo "$output"
           recap() { echo "$output" | awk -v k="$1=" '/^localhost/ { for (i=1; i<=NF; i++) if (index($i, k) == 1) print substr($i, length(k) + 1) }'; }
           [ "$(recap failed)" = "0" ] || { echo "FAIL: work dry run reported failed=$(recap failed)"; exit 1; }
-          echo "$output" | grep -A1 'TASK \[Set MacOS system defaults\]' | grep -q '^skipping' ||
+          # -A2: profile_tasks (ansible.cfg) prints a timestamp line under
+          # each task header, before its result.
+          echo "$output" | grep -A2 'TASK \[Set MacOS system defaults\]' | grep -q '^skipping' ||
             { echo "FAIL: the work profile didn't skip system defaults"; exit 1; }
           echo "Work profile dry run skipped system defaults"
 
