@@ -27,7 +27,7 @@ setup() {
 		claude() {
 			echo "claude $*" >>"$LOG"
 			[ "$*" != "plugin list --json" ] ||
-				echo "[{\"id\":\"on@market\",\"enabled\":true},{\"id\":\"off@market\",\"enabled\":false}]"
+				echo "[{\"id\":\"on@market\",\"enabled\":true},{\"id\":\"off@market\",\"enabled\":false},{\"id\":\"core@builtin\",\"enabled\":true}]"
 			return $STUB_STATUS
 		}
 	'
@@ -267,6 +267,8 @@ refute_called() {
 	assert_called "claude plugin marketplace update"
 	assert_called "claude plugin update on@market"
 	refute_called '^claude plugin update off@market'
+	# Built-ins ship inside Claude Code; updating one fails, so every up exited 1.
+	refute_called '^claude plugin update core@builtin'
 }
 
 @test "update clones the writing-style skill when it's missing" {

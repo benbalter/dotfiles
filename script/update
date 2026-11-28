@@ -219,7 +219,9 @@ if command -v claude >/dev/null && command -v jq >/dev/null; then
 	# Captured first: a command substitution in a `for` list hides its exit
 	# status, so a failing `claude plugin list` updated nothing and the run
 	# still reported success. Whatever it did print is still updated.
-	plugins=$(claude plugin list --json | jq -r '.[] | select(.enabled) | .id') || failed="$failed
+	# Built-in (@builtin) plugins ship with Claude Code and update with it;
+	# `claude plugin update` fails on each one, so every up exited 1.
+	plugins=$(claude plugin list --json | jq -r '.[] | select(.enabled and (.id | endswith("@builtin") | not)) | .id') || failed="$failed
     claude plugin list --json"
 	for plugin in $plugins; do
 		step claude plugin update "$plugin"
