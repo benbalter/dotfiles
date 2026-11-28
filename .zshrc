@@ -40,15 +40,11 @@ if [[ $OSTYPE == darwin* ]]; then
   )
 fi
 
-# Workbrew installs apps (e.g. Docker.app) as the `workbrew` user, so their
-# bundled completion files are owned by workbrew rather than us. compinit's
-# audit flags those as insecure and skips them. They are trusted local files,
-# so disable the audit (oh-my-zsh's sanctioned escape hatch for this case) --
-# only under Workbrew: elsewhere the audit catches completion dirs that really
-# are writable by someone else.
-if [ -x /opt/workbrew/bin/brew ]; then
-	ZSH_DISABLE_COMPFIX="true"
-fi
+# Skip oh-my-zsh's completion-dir audit on every start (about 14ms):
+# script/doctor runs compaudit instead, so a dir writable by someone else is
+# still caught. It also keeps Workbrew's apps working, whose completion files
+# are owned by the `workbrew` user and which the audit would skip.
+ZSH_DISABLE_COMPFIX="true"
 
 # script/update runs oh-my-zsh's upgrade nightly. Left on, the built-in check
 # ran a `git pull` as a new shell started, which could race that job.
@@ -86,6 +82,10 @@ _cached_init() {
 }
 
 _cached_init mise mise activate zsh
+# config.toml sets hook_env.chpwd_only, but mise's precmd hook still forks
+# `mise hook-env` on every prompt just to find out there's nothing to do
+# (about 17ms each). Keep only the cd hook, which is what chpwd_only means.
+(( $+functions[_mise_hook_precmd] )) && add-zsh-hook -d precmd _mise_hook_precmd
 
 # 1Password SSH agent. Only if it's running, and not over SSH: exporting it
 # unconditionally replaced a forwarded agent, or pointed at a dead socket.
@@ -100,6 +100,10 @@ fi
 
 # --print-full-init: plain `init zsh` prints a stub that forks starship again.
 _cached_init starship starship init zsh --print-full-init
+# Starship's init sets RPROMPT to a second `starship prompt --right` fork per
+# prompt (about 5ms), which renders nothing without a right_format. Remove
+# this if starship.toml ever gets one.
+RPROMPT=''
 
 # fzf: Ctrl-T (files), Alt-C (cd), Ctrl-R (history).
 # Each helper only if installed: install-tools (Codespaces) provides fzf but
@@ -130,6 +134,11 @@ bgnotify_threshold=8
 # history-substring-search, whose README says to load it after
 # syntax-highlighting. It was an oh-my-zsh plugin, which loaded it first.
 [[ -f $HOMEBREW_PREFIX/share/fzf-tab/fzf-tab.zsh ]] && source $HOMEBREW_PREFIX/share/fzf-tab/fzf-tab.zsh
+# Bind autosuggestions' widgets once, at the first prompt, rather than
+# re-wrapping every widget on each prompt (about 7ms; its source calls that
+# "a decent performance hit"). Widgets created after the first prompt aren't
+# wrapped.
+ZSH_AUTOSUGGEST_MANUAL_REBIND=1
 [[ -f $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] && source $HOMEBREW_PREFIX/share/zsh-autosuggestions/zsh-autosuggestions.zsh
 [[ -f $HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] && source $HOMEBREW_PREFIX/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
 [[ -f $ZSH/plugins/history-substring-search/history-substring-search.plugin.zsh ]] &&

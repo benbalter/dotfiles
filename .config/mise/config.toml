@@ -4,6 +4,11 @@
 [settings]
 # Honor language-specific version files (.ruby-version, .nvmrc, .python-version, etc.)
 idiomatic_version_file_enable_tools = ["ruby", "node", "python"]
+# Run `mise hook-env` only on cd, not on every prompt, where it was the
+# biggest per-command cost (about 17ms; .zshrc also drops the precmd hook that
+# still forked mise to check). The catch: after `mise use` or an edit to this
+# directory's mise.toml, the change applies on the next cd.
+hook_env.chpwd_only = true
 
 [settings.npm]
 # Use real npm instead of mise's built-in pnpm-style resolver, so npm lifecycle

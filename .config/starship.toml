@@ -6,18 +6,15 @@ command_timeout = 1000
 # Newline between prompts
 add_newline = true
 
-# Prompt format
+# Prompt format. No runtime version modules (python, ruby, nodejs, golang,
+# rust): each forks `<tool> --version` on every prompt in a project (nodejs
+# alone was 12ms). `mise current` shows the versions.
 format = """
 $container\
 $directory\
 $git_branch\
 $git_state\
 $git_status\
-$python\
-$ruby\
-$nodejs\
-$golang\
-$rust\
 $docker_context\
 $cmd_duration\
 $line_break\
@@ -51,26 +48,6 @@ style = "bold yellow"
 min_time = 2000
 format = "took [$duration]($style) "
 style = "bold yellow"
-
-[python]
-symbol = " "
-format = "[$symbol$version]($style) "
-
-[ruby]
-symbol = " "
-format = "[$symbol$version]($style) "
-
-[nodejs]
-symbol = " "
-format = "[$symbol$version]($style) "
-
-[golang]
-symbol = " "
-format = "[$symbol$version]($style) "
-
-[rust]
-symbol = " "
-format = "[$symbol$version]($style) "
 
 [docker_context]
 symbol = " "
