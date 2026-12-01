@@ -28,8 +28,11 @@ STALE_DAYS="${AUDIT_STALE_DAYS:-14}"
 # /Applications bundle is only a bootstrapper: the client runs from
 # ~/Library/Application Support/Steam/Steam.AppBundle, so the bundle's
 # last-opened date went 50 days stale while Steam was in regular use. Set
-# AUDIT_KEEP (space-separated tokens) to override.
-KEEP="${AUDIT_KEEP:-steam}"
+# AUDIT_KEEP (space-separated tokens) to override. VS Code is git's editor
+# and delta's link handler, and launches through `code --wait` don't seem to
+# update its last-opened date. Signal and Zoom are used when someone calls,
+# which can be weeks apart.
+KEEP="${AUDIT_KEEP:-steam visual-studio-code signal zoom}"
 
 MODE=report
 case "${1:-}" in
