@@ -38,6 +38,21 @@ else
 fi
 paths=$(yq -r '.spotlight_exclusions[]?' "${SPOTLIGHT_CONFIG:-config.yml}" | sed "s|^~|$home|")
 
+# macOS privacy protection (TCC) hides .Spotlight-V100 even from root unless
+# the app running this (Terminal, Ghostty, sshd) has Full Disk Access. PlistBuddy
+# then reads the plist as missing and "saves" its edits nowhere with exit 0, so
+# --apply reported every path added while nothing changed. Listing the folder
+# is the one check that fails loudly.
+case "${1:-}" in
+	"" | --apply)
+		if ! ls "$(dirname "$plist")" >/dev/null 2>&1; then
+			echo "spotlight-exclusions: can't read $(dirname "$plist")." >&2
+			echo "Give your terminal app Full Disk Access (System Settings > Privacy & Security), restart it, and rerun." >&2
+			exit 1
+		fi
+		;;
+esac
+
 # PlistBuddy prints "Array {", one indented path per line, then "}". It exits
 # non-zero when the key is missing, which a fresh volume may be.
 excluded() {
