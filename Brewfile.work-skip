@@ -18,9 +18,10 @@ mas *
 !cask ghostty
 !cask visual-studio-code
 
-# Desk hardware: docks, lights and mice that move between Macs
+# Desk hardware: docks, lights, the Stream Deck and mice that move between Macs
 !cask displaylink
 !cask elgato-control-center
+!cask elgato-stream-deck
 !cask openlogi
 
 # Already on the work Mac, installed by hand; adopt it once with
