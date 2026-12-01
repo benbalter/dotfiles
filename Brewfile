@@ -20,10 +20,20 @@ brew 'colima'
 brew 'coreutils'
 # Get a file from an HTTP, HTTPS or FTP server
 brew 'curl'
+# Software "soundcard" AX.25 packet modem/TNC and APRS encoder/decoder
+brew 'direwolf'
 # Pack, ship and run any application as a lightweight container
 brew 'docker'
 # Tool for managing dock items
 brew 'dockutil'
+# Speech synthesizer that supports more than hundred languages and accents
+brew 'espeak-ng'
+# Convert HCL2 to JSON
+brew 'hcl2json'
+# Python implementation for microcontrollers and constrained systems
+brew 'micropython'
+# Program for MPEG audio stream validation
+brew 'mp3val'
 # Development kit for the Java programming language
 brew 'openjdk'
 # Validate EPUB files, version 2.0 and later
@@ -108,6 +118,8 @@ brew 'pinentry-mac'
 brew 'pipx'
 # Fast, disk space efficient package manager
 brew 'pnpm'
+# Interpreted, interactive, object-oriented programming language
+brew 'python@3.13'
 # Fast, efficient and secure backup program
 brew 'restic'
 # Search tool like grep and The Silver Searcher
@@ -120,6 +132,8 @@ brew 'shfmt'
 brew 'soapyhackrf'
 # Cross-shell prompt for astronauts
 brew 'starship'
+# Generate your Xcode project from a spec file and your folder structure
+brew 'xcodegen'
 # Fish-like fast/unobtrusive autosuggestions for zsh
 brew 'zsh-autosuggestions'
 # Fish shell-like syntax highlighting for zsh

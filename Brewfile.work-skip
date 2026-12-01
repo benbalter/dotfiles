@@ -99,6 +99,13 @@ brew imagemagick
 
 # Toolchains and cloud CLIs for personal projects, several hundred MB each.
 # Opt one back in (delete its line) if a work project needs it.
+brew direwolf
+brew espeak-ng
+brew hcl2json
+brew micropython
+brew mp3val
+brew python@3.13
+brew xcodegen
 brew rust
 brew jsonnet
 
