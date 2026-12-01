@@ -51,32 +51,17 @@ jobs:
           enable-cache: true
           cache-dependency-glob: requirements.txt
 
-      # The runner's python3 moved to 3.15, which ansible-core 2.21 can't
-      # import under (dataclasses._is_type is gone), so Bootstrap failed.
-      # script/bootstrap pins the venv to the same .python-version.
-      - name: Python
-        uses: actions/setup-python@v7
-        with:
-          python-version-file: .python-version
-
+      # The venv uses uv's own Python build, not setup-python's. Under the
+      # toolcache Python, socket.getfqdn() took 35-70s on these runners (a
+      # reverse lookup of the runner's address), and Ansible calls it in every
+      # fact gathering: twice per playbook run, about four minutes a job. uv's
+      # and Homebrew's builds answer in under a second. Renaming the host and
+      # mapping it in /etc/hosts didn't help. The version still comes from
+      # .python-version, which bootstrap passes to uv venv.
       - name: Bootstrap
+        env:
+          UV_PYTHON_PREFERENCE: only-managed
         run: script/bootstrap
-
-      # Fact gathering took about 70s on this runner even with gather_subset
-      # min, twice per playbook run (the play's, then the homebrew role's
-      # setup), in each of the three runs below. Ansible's platform facts call
-      # socket.getfqdn(), which alone took 70s here. Mapping the runner's
-      # hostname in /etc/hosts didn't help: it ends in .local, which macOS
-      # resolves over multicast DNS. Also tried, with no effect (still 35s per
-      # gathering, per profile_tasks): a plain HostName with an IPv4 hosts
-      # entry, and on top of that renaming LocalHostName and ComputerName and
-      # mapping ::1. The rename stays as the least-bad starting point; the
-      # next idea is finding which lookup getfqdn() blocks on, not another
-      # rename.
-      - name: Resolve the runner's hostname locally
-        run: |
-          sudo scutil --set HostName ci-runner
-          echo "127.0.0.1 ci-runner" | sudo tee -a /etc/hosts
 
       - name: Run playbook
         run: script/ansible
