@@ -114,6 +114,64 @@ STATUS="$DOTFILES_STATE_DIR/update-status"
 mkdir -p "${STATUS%/*}"
 echo "started=$(date '+%Y-%m-%d %H:%M')" >"$STATUS"
 
+# First, the steps that prompt (sudo or Touch ID for the playbook, Touch ID
+# for 1Password in chrome-policy), so an interactive run asks right away
+# instead of stalling 20 minutes in, after you've walked away. The catch: an
+# app this run's brew bundle installs gets its firewall and Spotlight entries
+# on the next interactive run. The venv and collections update first because
+# the playbook runs from them.
+# DOTFILES_SETUP_RAN: script/setup just bootstrapped the venv and ran the
+# whole playbook, so skip doing it again (and asking for sudo a second time).
+# -f, not -d: a bootstrap that died partway leaves env/ without activate, and
+# sourcing a missing file is fatal in sh, which skipped every step after this.
+if [ -z "${DOTFILES_SETUP_RAN:-}" ] && [ -f env/bin/activate ]; then
+	echo "==> Updating Python packages..."
+	# shellcheck disable=SC1091
+	. env/bin/activate
+	if command -v uv >/dev/null; then
+		step uv pip install --upgrade -r requirements.txt
+	else
+		step pip install --upgrade -r requirements.txt
+	fi
+
+	# Not --force; the old `install --force` re-downloaded everything every
+	# run. Collections are pinned to exact versions (Renovate opens the bump
+	# PRs), so a plain install converges on its own: it installs whenever the
+	# pin is unsatisfied, in either direction, and no-ops when it already
+	# matches.
+	echo "==> Updating Ansible collections..."
+	script/blocking-io
+	step ansible-galaxy collection install -r requirements.yml
+
+	# Re-apply config.yml's macOS defaults and security settings, which only
+	# setup used to apply, so a setting changed by hand or added to config.yml
+	# since converged only on the next full playbook run. Terminal only: they
+	# need sudo, and a root job running code from this user-writable repo would
+	# be a privilege-escalation path. Headless, script/doctor still reports
+	# drift. app-preferences is skipped: it would revert app tweaks made in the
+	# UI before they could be copied into app-preferences/.
+	# Through script/ansible, not ansible-playbook: it asks for the sudo
+	# password only when there's a terminal to ask in.
+	if [ -t 1 ] && [ "$(uname)" = "Darwin" ] && [ -x script/ansible ]; then
+		echo "==> Re-applying macOS defaults and security settings (sudo)..."
+		step script/ansible --tags defaults,security --skip-tags app-preferences
+	fi
+	deactivate
+fi
+
+# Chrome policy lives in the Workspace org unit, not on this Mac, so a change
+# to chrome/policies.json (this run's pull included) applied only when
+# script/chrome-policy was run by hand. Terminal only: it reads GAM's
+# credentials from 1Password, which needs Touch ID. A work Mac's Chrome
+# belongs to the employer, and its 1Password may not hold the personal item.
+if [ -t 1 ] && [ "${DOTFILES_PROFILE:-personal}" != work ] && [ -x script/chrome-policy ] &&
+	command -v op >/dev/null && command -v gam >/dev/null; then
+	echo "==> Applying Chrome policy..."
+	if ! script/chrome-policy --check >/dev/null 2>&1; then
+		step script/chrome-policy
+	fi
+fi
+
 # macOS only: the Brewfile is full of casks and Mac-only formulae, and the
 # Linux path (install.sh, for Codespaces) doesn't install Homebrew. A
 # container that ships Linuxbrew anyway manages it itself.
@@ -170,7 +228,8 @@ if [ "$(uname)" = "Darwin" ] && command -v brew >/dev/null; then
 	fi
 	dotfiles_bundle_skip "$PWD"
 	dotfiles_vscode_extensions "$PWD"
-	step brew bundle install --no-upgrade
+	# The playbook script/setup just ran installed the same Brewfile.
+	[ -n "${DOTFILES_SETUP_RAN:-}" ] || step brew bundle install --no-upgrade
 	unset HOMEBREW_BUNDLE_BREW_SKIP HOMEBREW_BUNDLE_CASK_SKIP HOMEBREW_BUNDLE_MAS_SKIP HOMEBREW_BUNDLE_TAP_SKIP
 
 	# Prune orphaned dependencies and clear stale downloads/old versions. Both
@@ -259,56 +318,6 @@ if command -v bundle >/dev/null; then
 	# skip its git pull. Renovate owns gem bumps.
 	echo "==> Installing Ruby gems..."
 	step bundle install
-fi
-
-echo "==> Updating Python packages..."
-# -f, not -d: a bootstrap that died partway leaves env/ without activate, and
-# sourcing a missing file is fatal in sh, which skipped every step after this.
-if [ -f env/bin/activate ]; then
-	# shellcheck disable=SC1091
-	. env/bin/activate
-	if command -v uv >/dev/null; then
-		step uv pip install --upgrade -r requirements.txt
-	else
-		step pip install --upgrade -r requirements.txt
-	fi
-
-	# Not --force; the old `install --force` re-downloaded everything every
-	# run. Collections are pinned to exact versions (Renovate opens the bump
-	# PRs), so a plain install converges on its own: it installs whenever the
-	# pin is unsatisfied, in either direction, and no-ops when it already
-	# matches.
-	echo "==> Updating Ansible collections..."
-	script/blocking-io
-	step ansible-galaxy collection install -r requirements.yml
-
-	# Re-apply config.yml's macOS defaults and security settings, which only
-	# setup used to apply, so a setting changed by hand or added to config.yml
-	# since converged only on the next full playbook run. Terminal only: they
-	# need sudo, and a root job running code from this user-writable repo would
-	# be a privilege-escalation path. Headless, script/doctor still reports
-	# drift. app-preferences is skipped: it would revert app tweaks made in the
-	# UI before they could be copied into app-preferences/.
-	# Through script/ansible, not ansible-playbook: it asks for the sudo
-	# password only when there's a terminal to ask in.
-	if [ -t 1 ] && [ "$(uname)" = "Darwin" ] && [ -x script/ansible ]; then
-		echo "==> Re-applying macOS defaults and security settings (sudo)..."
-		step script/ansible --tags defaults,security --skip-tags app-preferences
-	fi
-	deactivate
-fi
-
-# Chrome policy lives in the Workspace org unit, not on this Mac, so a change
-# to chrome/policies.json (this run's pull included) applied only when
-# script/chrome-policy was run by hand. Terminal only: it reads GAM's
-# credentials from 1Password, which needs Touch ID. A work Mac's Chrome
-# belongs to the employer, and its 1Password may not hold the personal item.
-if [ -t 1 ] && [ "${DOTFILES_PROFILE:-personal}" != work ] && [ -x script/chrome-policy ] &&
-	command -v op >/dev/null && command -v gam >/dev/null; then
-	echo "==> Applying Chrome policy..."
-	if ! script/chrome-policy --check >/dev/null 2>&1; then
-		step script/chrome-policy
-	fi
 fi
 
 # .zshrc turns off oh-my-zsh's own update check, which ran a `git pull` as a

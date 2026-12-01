@@ -33,5 +33,8 @@ script/ansible
 # The playbook installs packages but doesn't run the rest of `up` (mas
 # upgrade, npm ci, bundle, pip, oh-my-zsh, tldr), so a new machine would
 # otherwise wait for the first nightly run to get them (#73).
+# DOTFILES_SETUP_RAN skips what bootstrap and the playbook just did (the
+# venv, collections, brew bundle, and a second playbook pass with its own
+# sudo prompt).
 echo "==> Updating everything..."
-script/update
+DOTFILES_SETUP_RAN=1 script/update

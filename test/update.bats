@@ -314,6 +314,20 @@ refute_called() {
 	# there's a terminal to ask in.
 	assert_called "script/ansible --tags defaults,security --skip-tags app-preferences"
 	refute_called '^ansible-playbook'
+	# The sudo prompt comes first, not 20 minutes in after the brew work.
+	ansible_line=$(grep -n '^script/ansible' "$LOG" | head -1 | cut -d: -f1)
+	brew_line=$(grep -n '^brew update' "$LOG" | head -1 | cut -d: -f1)
+	[ "$ansible_line" -lt "$brew_line" ] || fail "script/ansible ran after brew update:$(printf '\n%s' "$(cat "$LOG")")"
+}
+
+@test "update after script/setup skips what setup just did" {
+	DOTFILES_SETUP_RAN=1 run_update_tty 0
+	[ "$status" -eq 0 ] || fail "update exited $status: $output"
+	refute_called '^script/ansible'
+	refute_called '^brew bundle install'
+	refute_called '^uv pip install'
+	refute_called '^ansible-galaxy'
+	assert_called "brew update"
 }
 
 @test "headless update doesn't re-apply the playbook" {
