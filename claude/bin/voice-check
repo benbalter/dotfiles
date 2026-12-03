@@ -1,0 +1,107 @@
+#!/bin/sh
+# Lint prose against Ben's writing style before it leaves Claude Code.
+# Every gate calls this one script: paste-draft (clipboard), guard-bash (gh and
+# glab bodies), require-voice (MCP comments), and voice-on-write (Markdown
+# files). Rules live in Vale and benbalter/vale-styles, never here, so there's
+# one source of truth for what counts as a tell.
+#
+# Usage: voice-check FILE...
+#        voice-check --ext .md < text
+# Exit: 0 pass, 1 fail, 2 can't run (no vale or no config). Hooks treat 2 as
+# a pass, so a machine without Vale (CI, Codespaces) isn't locked out.
+#
+# Runs at suggestion level, because the structural rules (Antithesis,
+# LabelAndExplain) are suggestions and the skill's own config hides them.
+# Errors fail (exit 1). Warnings and suggestions print under "Review these"
+# and don't fail; the draft's receipt has to say what was done with each.
+# That matches writing-style's own CI, which gates on errors only: blocking on
+# warnings would reject most of Ben's own writing ("repo", "only").
+# A repo's own .vale.ini wins over the writing-style one: a repo's style guide
+# overrides Ben's.
+
+set -eu
+# shellcheck disable=SC3040
+(set -o pipefail) 2>/dev/null && set -o pipefail || true
+
+ext=.md
+if [ "${1:-}" = "--ext" ]; then
+	ext=$2
+	shift 2
+fi
+
+command -v vale >/dev/null || {
+	echo "voice-check: vale isn't installed; can't check the voice." >&2
+	exit 2
+}
+
+default_config="$HOME/.claude/skills/writing-style/.vale.ini"
+
+# config_for DIR: the repo's .vale.ini if it has one, else the skill's.
+config_for() {
+	top=$(git -C "$1" rev-parse --show-toplevel 2>/dev/null || true)
+	if [ -n "$top" ] && [ -f "$top/.vale.ini" ]; then
+		echo "$top/.vale.ini"
+	else
+		echo "$default_config"
+	fi
+}
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+if [ $# -eq 0 ]; then
+	cat >"$tmp/stdin$ext"
+	set -- "$tmp/stdin$ext"
+	dir=$PWD
+else
+	dir=$(dirname "$1")
+fi
+config=$(config_for "$dir")
+[ -f "$config" ] || {
+	echo "voice-check: no Vale config at $config; can't check the voice." >&2
+	exit 2
+}
+
+status=0
+# Vale exits 1 on errors; the JSON carries everything we need either way.
+vale --config "$config" --minAlertLevel=suggestion --output=JSON "$@" >"$tmp/out.json" 2>"$tmp/err" || true
+if ! jq -e 'type == "object"' "$tmp/out.json" >/dev/null 2>&1; then
+	echo "voice-check: vale failed:" >&2
+	cat "$tmp/err" "$tmp/out.json" >&2
+	exit 2
+fi
+
+# proselint.CurlyQuotes is skipped: the blog wants curly quotes, but chat,
+# GitHub, GitLab, and Markdown notes use straight ones by convention, and it
+# was the most common hit on notes pages. The blog's own CI still enforces it.
+alerts() {
+	jq -r --arg lvl "$1" 'to_entries[] | .key as $f | .value[]
+		| select(.Severity == $lvl and .Check != "proselint.CurlyQuotes")
+		| "\($f | split("/") | last):\(.Line):\(.Span[0]) \(.Check): \(.Message)"' "$tmp/out.json"
+}
+errors=$(alerts error)
+warnings=$(alerts warning)
+suggestions=$(alerts suggestion)
+
+# The em dash is Hard Rule 1 ("never output it"), but AIPatterns.EmDash is
+# only a warning, so it gets a hard check that fails like an error, and the
+# Vale warning is dropped so it isn't listed twice.
+dashes=$(grep -Hn '—' "$@" 2>/dev/null | awk -F: '{n = split($1, p, "/"); print p[n] ":" $2 " em dash (Hard Rule 1): use a comma, colon, parentheses, or two sentences"}' || true)
+warnings=$(printf '%s\n' "$warnings" | grep -v 'AIPatterns.EmDash:' || true)
+
+count() { [ -n "$1" ] && printf '%s\n' "$1" | wc -l | tr -d ' ' || echo 0; }
+ne=$(($(count "$errors") + $(count "$dashes")))
+nw=$(count "$warnings")
+ns=$(count "$suggestions")
+
+for block in "$dashes" "$errors"; do
+	[ -n "$block" ] && printf '%s\n' "$block"
+done
+review=$(printf '%s\n%s\n' "$warnings" "$suggestions" | sed '/^$/d')
+if [ -n "$review" ]; then
+	echo "Review these (they don't fail, but the receipt has to say what you did with each):"
+	printf '%s\n' "$review" | sed 's/^/  /'
+fi
+[ "$ne" -eq 0 ] || status=1
+echo "voice-check: $ne errors, $nw warnings, $ns suggestions ($(basename "$(dirname "$config")")/.vale.ini)"
+exit $status

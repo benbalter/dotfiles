@@ -91,3 +91,47 @@ if matches "${start}(git[[:space:]]+([^;&|]*[[:space:]])?commit|gh[[:space:]]+pr
 		deny "Don't credit Claude in commits or pull requests: drop the Co-Authored-By: Claude trailer and rerun. Ben's settings.json leaves attribution empty on purpose, even where older commits in a repo have the trailer."
 	fi
 fi
+
+# Voice gate. Drafts reach the clipboard only through paste-draft, and PR,
+# issue, and MR bodies and comments only from a file, so voice-check (Vale
+# with benbalter/vale-styles) runs on all of it. Instructions to run the check
+# kept getting half-followed; this makes skipping it impossible to miss.
+voice_check="$(dirname "$0")/../bin/voice-check"
+if matches "${start}pbcopy([[:space:]]|$|[;&|)])" ||
+	matches "${start}osascript[^;&|]*rich-copy" ||
+	# Unanchored on purpose: a JXA heredoc puts the pasteboard call on its
+	# own line, where no command-start pattern would see it.
+	matches "generalPasteboard"; then
+	deny "Copy drafts with paste-draft FILE.md (or --linkedin), which runs voice-check first and copies rich text. For non-prose (a command, URL, or code), use paste-draft --raw FILE."
+fi
+if matches "${start}(gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment|review)|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note))([[:space:]]|$)"; then
+	# The body has to come from a file the hook can read: --body-file,
+	# -F, --description-file, or "$(cat FILE)" for glab notes, which only take -m.
+	bodyfile=$(printf '%s\n' "$cmd" | sed -nE "s/.*(--body-file|--description-file|-F)[= ]+[\"']?([^-[:space:]\"'][^[:space:]\"']*).*/\2/p" | head -n 1)
+	[ -n "$bodyfile" ] || bodyfile=$(printf '%s\n' "$cmd" | sed -nE "s/.*(-m|--message|-b|--body|-d|--description)[= ]+[\"']?\\\$\((cat[[:space:]]+|<[[:space:]]*)[\"']?([^[:space:]\"')]+).*/\3/p" | head -n 1)
+	# Inline body flags differ per CLI: gh's -d is --draft and -m --milestone.
+	if matches "${start}gh[[:space:]]"; then
+		inline='-b|--body|--body-file|-F'
+	else
+		inline='-m|--message|-d|--description|--description-file'
+	fi
+	if [ -z "$bodyfile" ] && matches -E -e "[[:space:]](${inline})([= ]|$)"; then
+		deny "Write the body to a .md file and pass it with --body-file (gh), --description-file (glab mr create/update), or -m \"\$(cat FILE)\" (glab notes), so voice-check can read it. Inline and stdin bodies skip the voice check."
+	fi
+	case $bodyfile in
+		'' | /*) ;;
+		*) bodyfile="$cwd/$bodyfile" ;;
+	esac
+	if [ -n "$bodyfile" ] && [ -x "$voice_check" ]; then
+		if [ ! -f "$bodyfile" ]; then
+			deny "Couldn't find the body file $bodyfile to run voice-check on. Write it first."
+		fi
+		# Exit 2 means voice-check can't run here (no Vale); don't block on that.
+		rc=0
+		report=$(cd "$cwd" && "$voice_check" "$bodyfile" 2>&1) || rc=$?
+		if [ "$rc" -eq 1 ]; then
+			deny "voice-check failed on the body; fix these and rerun:
+$report"
+		fi
+	fi
+fi

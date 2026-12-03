@@ -1,0 +1,74 @@
+#!/bin/sh
+# Put a draft on the macOS clipboard as rich text, but only after it passes
+# voice-check. This is the only way drafts reach the clipboard: guard-bash
+# denies pbcopy and NSPasteboard, so the check can't be skipped by forgetting.
+#
+# Usage: paste-draft [--linkedin] DRAFT.md
+#        paste-draft --raw FILE      (non-prose: a command, URL, or code; no check)
+#
+# Markdown becomes HTML through markdown-it-py, so links paste as hyperlinks in Google
+# Chat, Gmail, and Docs; the plain-text flavor is the Markdown source with
+# links as "text (url)". --linkedin spaces paragraphs with <p><br></p>,
+# because LinkedIn collapses blank lines.
+
+set -eu
+# shellcheck disable=SC3040
+(set -o pipefail) 2>/dev/null && set -o pipefail || true
+
+mode=rich
+case ${1:-} in
+--linkedin) mode=linkedin; shift ;;
+--raw) mode=raw; shift ;;
+esac
+[ $# -eq 1 ] && [ -f "$1" ] || {
+	echo "usage: paste-draft [--linkedin|--raw] FILE" >&2
+	exit 2
+}
+draft=$1
+here=$(dirname "$(readlink -f "$0")")
+
+copy() { # copy HTML_FILE TEXT_FILE
+	osascript -l JavaScript - "$1" "$2" <<'JS' >/dev/null
+ObjC.import('AppKit');
+function run(argv) {
+  const read = p => $.NSString.stringWithContentsOfFileEncodingError(p, $.NSUTF8StringEncoding, null);
+  const pb = $.NSPasteboard.generalPasteboard;
+  pb.clearContents;
+  if (argv[0]) pb.setStringForType(read(argv[0]), 'public.html');
+  pb.setStringForType(read(argv[1]), 'public.utf8-plain-text');
+}
+JS
+}
+
+if [ "$mode" = raw ]; then
+	copy "" "$draft"
+	echo "copied raw, no voice-check (non-prose only)"
+	exit 0
+fi
+
+if ! summary=$("$here/voice-check" "$draft"); then
+	printf '%s\n' "$summary"
+	echo "paste-draft: not copied. Fix the errors and warnings above, then rerun." >&2
+	exit 1
+fi
+printf '%s\n' "$summary"
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# markdown-it-py through uv (already installed by bootstrap), not pandoc,
+# which mise doesn't manage here. GFM-style tables and strikethrough on.
+uv run --quiet --no-project --with markdown-it-py python3 - "$draft" "$tmp" "$mode" <<'PY'
+import re, sys
+from markdown_it import MarkdownIt
+src, out, mode = sys.argv[1], sys.argv[2], sys.argv[3]
+text = open(src, encoding="utf-8").read()
+html = MarkdownIt("commonmark").enable(["table", "strikethrough"]).render(text)
+if mode == "linkedin":
+    html = html.replace("</p>", "</p><p><br></p>")
+open(f"{out}/draft.html", "w", encoding="utf-8").write(html)
+plain = re.sub(r"\[([^\]]+)\]\((\S+?)\)", r"\1 (\2)", text)
+plain = re.sub(r"(\*\*|__)(.+?)\1", r"\2", plain)
+open(f"{out}/draft.txt", "w", encoding="utf-8").write(plain)
+PY
+copy "$tmp/draft.html" "$tmp/draft.txt"
+echo "copied ($mode)"

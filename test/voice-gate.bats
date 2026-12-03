@@ -1,0 +1,138 @@
+#!/usr/bin/env bats
+# Test the voice gate: voice-check, paste-draft's refusal, guard-bash's
+# clipboard and body rules, and the require-voice and voice-on-write hooks.
+# Anything that needs Vale and the writing-style config skips without them,
+# the way CI and Codespaces run.
+# The fixtures are shell commands with literal $(cat FILE)s, as Claude sends them.
+# shellcheck disable=SC2016
+
+load test_helper
+
+REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
+VOICE_CHECK="$REPO_ROOT/claude/bin/voice-check"
+PASTE_DRAFT="$REPO_ROOT/claude/bin/paste-draft"
+GUARD_BASH="$REPO_ROOT/claude/hooks/guard-bash"
+REQUIRE_VOICE="$REPO_ROOT/claude/hooks/require-voice"
+VOICE_ON_WRITE="$REPO_ROOT/claude/hooks/voice-on-write"
+
+setup() {
+	command -v jq >/dev/null || skip "jq not installed"
+	# test_helper points XDG_CONFIG_HOME at a temp dir, which hides mise's
+	# global config, so the mise shim for vale can't resolve a version. These
+	# tests don't read the dotfiles profile, so put the real one back.
+	export XDG_CONFIG_HOME="$HOME/.config"
+	DIR="$(mktemp -d)"
+	printf 'Ship the fix on Tuesday.\n' >"$DIR/clean.md"
+	printf 'Ship the fix \342\200\224 then rest.\n' >"$DIR/dash.md"
+	printf 'This is a really big change.\n' >"$DIR/warn.md"
+}
+
+teardown() {
+	rm -rf "$DIR"
+}
+
+need_vale() {
+	command -v vale >/dev/null || skip "vale not installed"
+	[ -f "$HOME/.claude/skills/writing-style/.vale.ini" ] || skip "writing-style config not installed"
+}
+
+# bash_decision <command>: guard-bash's decision, empty if allowed.
+bash_decision() {
+	jq -n --arg c "$1" --arg d "$DIR" '{tool_input: {command: $c}, cwd: $d}' |
+		"$GUARD_BASH" | jq -r '.hookSpecificOutput.permissionDecision // empty'
+}
+
+@test "voice-check passes clean text" {
+	need_vale
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+}
+
+@test "voice-check fails on an em dash" {
+	need_vale
+	run "$VOICE_CHECK" "$DIR/dash.md"
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"em dash"* ]]
+}
+
+@test "voice-check lists warnings without failing" {
+	need_vale
+	run "$VOICE_CHECK" "$DIR/warn.md"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Review these"* ]]
+}
+
+@test "voice-check reads stdin" {
+	need_vale
+	run sh -c "printf 'a \342\200\224 b\n' | '$VOICE_CHECK' --ext .md"
+	[ "$status" -eq 1 ]
+}
+
+@test "voice-check exits 2 without a config" {
+	command -v vale >/dev/null || skip "vale not installed"
+	HOME="$DIR" run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 2 ]
+}
+
+@test "paste-draft refuses a failing draft" {
+	need_vale
+	run "$PASTE_DRAFT" "$DIR/dash.md"
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"not copied"* ]]
+}
+
+@test "guard-bash denies pbcopy and pasteboard JXA" {
+	[ "$(bash_decision 'echo hi | pbcopy')" = deny ]
+	cmd=$(printf "osascript -l JavaScript - <<'JS'\nObjC.import('AppKit');\n\$.NSPasteboard.generalPasteboard.clearContents;\nJS")
+	[ "$(bash_decision "$cmd")" = deny ]
+}
+
+@test "guard-bash denies inline PR, issue, and MR bodies" {
+	[ "$(bash_decision 'gh pr comment 1 --body "hi"')" = deny ]
+	[ "$(bash_decision 'gh issue create --title x -b hi')" = deny ]
+	[ "$(bash_decision 'glab mr note 1 -m "hi"')" = deny ]
+	[ "$(bash_decision 'glab mr create -d "hi"')" = deny ]
+	[ "$(bash_decision "gh pr comment 1 -F - <<'EOF'")" = deny ]
+}
+
+@test "guard-bash leaves gh's -d (draft) and -m (milestone) alone" {
+	[ -z "$(bash_decision 'gh pr create -d --fill')" ]
+	[ -z "$(bash_decision 'gh issue create -m v1 --title x --body-file clean.md')" ]
+	[ -z "$(bash_decision 'gh pr review 1 --approve')" ]
+}
+
+@test "guard-bash still allows git commit -F -" {
+	[ -z "$(bash_decision "git commit -F - <<'EOF'")" ]
+}
+
+@test "guard-bash runs voice-check on body files" {
+	need_vale
+	[ -z "$(bash_decision 'gh pr comment 1 --body-file clean.md')" ]
+	[ "$(bash_decision 'gh pr comment 1 --body-file dash.md')" = deny ]
+	[ -z "$(bash_decision 'glab mr note 1 -m "$(cat clean.md)"')" ]
+	[ "$(bash_decision 'glab mr note 1 -m "$(cat dash.md)"')" = deny ]
+	[ -z "$(bash_decision 'glab mr create --description-file clean.md')" ]
+}
+
+@test "require-voice denies an MCP comment that fails" {
+	need_vale
+	out=$(jq -n --rawfile b "$DIR/dash.md" '{tool_input: {body: $b}}' | "$REQUIRE_VOICE")
+	[ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ]
+	out=$(jq -n --rawfile b "$DIR/clean.md" '{tool_input: {body: $b}}' | "$REQUIRE_VOICE")
+	[ -z "$out" ]
+}
+
+@test "voice-on-write blocks Markdown that fails and skips other files" {
+	need_vale
+	out=$(jq -n --rawfile b "$DIR/dash.md" --arg f "$DIR/x.md" '{tool_input: {file_path: $f, content: $b}}' | "$VOICE_ON_WRITE")
+	[ "$(printf '%s' "$out" | jq -r .decision)" = block ]
+	out=$(jq -n --rawfile b "$DIR/dash.md" --arg f "$DIR/x.py" '{tool_input: {file_path: $f, new_string: $b}}' | "$VOICE_ON_WRITE")
+	[ -z "$out" ]
+	out=$(jq -n --rawfile b "$DIR/dash.md" --arg f "$HOME/.claude/projects/p/memory/m.md" '{tool_input: {file_path: $f, content: $b}}' | "$VOICE_ON_WRITE")
+	[ -z "$out" ]
+}
+
+@test "the hooks fail open when voice-check can't run" {
+	out=$(jq -n --rawfile b "$DIR/dash.md" '{tool_input: {body: $b}}' | HOME="$DIR" "$REQUIRE_VOICE")
+	[ -z "$out" ]
+}

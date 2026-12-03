@@ -91,6 +91,26 @@
             "command": "\"$HOME\"/.files/claude/hooks/require-prior-art"
           }
         ]
+      },
+      {
+        "matcher": "mcp__.*__(create_mr_note|update_mr_note|create_mr_discussion|add_note_to_discussion|create_issue|create_mr|update_mr|add_page_comment|reply_to_page_comment|update_page_comment|create_jira_ticket|update_jira_ticket)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME\"/.files/claude/hooks/require-voice"
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$HOME\"/.files/claude/hooks/voice-on-write"
+          }
+        ]
       }
     ]
   }

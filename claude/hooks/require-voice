@@ -1,0 +1,30 @@
+#!/bin/sh
+# Claude Code PreToolUse hook for MCP tools that post prose (MR and issue
+# notes, issue and ticket bodies, page comments): deny the call unless its
+# text passes voice-check. settings.json's matcher picks the tools; this pulls
+# the prose fields from tool_input and checks them together.
+# Usage: (Claude Code passes the hook's JSON on stdin)
+
+set -eu
+# shellcheck disable=SC3040
+(set -o pipefail) 2>/dev/null && set -o pipefail || true
+command -v jq >/dev/null || exit 0
+voice_check="$(dirname "$0")/../bin/voice-check"
+[ -x "$voice_check" ] || exit 0
+
+input=$(cat)
+text=$(printf '%s' "$input" | jq -r '.tool_input | [.body, .description, .comment, .note, .content, .message]
+	| map(select(type == "string" and length > 0)) | join("\n\n")')
+[ -n "$text" ] || exit 0
+
+# Exit 2 means voice-check can't run here (no Vale); don't block on that.
+rc=0
+report=$(printf '%s\n' "$text" | "$voice_check" --ext .md 2>&1) || rc=$?
+if [ "$rc" -eq 1 ]; then
+	jq -n --arg reason "voice-check failed on this text; fix these and retry:
+$report" '{hookSpecificOutput: {
+		hookEventName: "PreToolUse",
+		permissionDecision: "deny",
+		permissionDecisionReason: $reason
+	}}'
+fi
