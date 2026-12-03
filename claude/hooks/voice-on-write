@@ -36,4 +36,13 @@ report=$(cd "$(dirname "$file")" 2>/dev/null && printf '%s\n' "$text" | "$voice_
 if [ "$rc" -eq 1 ]; then
 	jq -n --arg reason "voice-check failed on what you just wrote to $file. Fix it now:
 $report" '{decision: "block", reason: $reason}'
+elif [ "$rc" -eq 0 ]; then
+	# A pass stays silent except for Harper's grammar hits, since edit damage
+	# ("a easier", "it's owner") is what this hook is for. Vale's warnings
+	# would fire on most edits ("repo"), so they stay out of it.
+	grammar=$(printf '%s\n' "$report" | grep 'Harper\.' || true)
+	if [ -n "$grammar" ]; then
+		jq -n --arg ctx "Harper flagged possible grammar damage in what you just wrote to $file. Check each and fix the real ones (acronyms like \"an RM\" are false positives):
+$grammar" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $ctx}}'
+	fi
 fi

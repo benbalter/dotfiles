@@ -97,11 +97,24 @@ ns=$(count "$suggestions")
 for block in "$dashes" "$errors"; do
 	[ -n "$block" ] && printf '%s\n' "$block"
 done
-review=$(printf '%s\n%s\n' "$warnings" "$suggestions" | sed '/^$/d')
+# Harper catches the damage editing leaves behind ("the the", "a easier",
+# "it's owner"), which Vale doesn't look for. Review-only: on Ben's notes its
+# hits were false positives (acronyms like "an RM", status names like
+# "to To Do"), so it never fails the check. Spelling is off because every
+# acronym and product name trips it. Skipped when harper-cli isn't installed.
+grammar=
+if command -v harper-cli >/dev/null; then
+	grammar=$(harper-cli lint --format compact --no-color \
+		--only AnA,ItsPossessive,ItsContraction,TheirToThere,ThereToTheir,TheirToTheyre,TheyreToTheir,WereWhere,MissingTo \
+		"$@" 2>/dev/null | sed -E 's#^([^:]*/)?([^/:]+):([0-9]+):([0-9]+): [^:]+::([A-Za-z]+): #\2:\3:\4 Harper.\5: #' || true)
+fi
+ng=$(count "$grammar")
+
+review=$(printf '%s\n%s\n%s\n' "$warnings" "$suggestions" "$grammar" | sed '/^$/d')
 if [ -n "$review" ]; then
 	echo "Review these (they don't fail, but the receipt has to say what you did with each):"
 	printf '%s\n' "$review" | sed 's/^/  /'
 fi
 [ "$ne" -eq 0 ] || status=1
-echo "voice-check: $ne errors, $nw warnings, $ns suggestions ($(basename "$(dirname "$config")")/.vale.ini)"
+echo "voice-check: $ne errors, $nw warnings, $ns suggestions, $ng grammar ($(basename "$(dirname "$config")")/.vale.ini)"
 exit $status

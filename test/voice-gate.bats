@@ -136,3 +136,26 @@ bash_decision() {
 	out=$(jq -n --rawfile b "$DIR/dash.md" '{tool_input: {body: $b}}' | HOME="$DIR" "$REQUIRE_VOICE")
 	[ -z "$out" ]
 }
+
+need_harper() {
+	need_vale
+	command -v harper-cli >/dev/null || skip "harper-cli not installed"
+}
+
+@test "voice-check lists Harper grammar hits without failing" {
+	need_harper
+	printf 'It makes the change a easier sell.\n' >"$DIR/grammar.md"
+	run "$VOICE_CHECK" "$DIR/grammar.md"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Harper.AnA"* ]]
+	[[ "$output" == *"1 grammar"* ]]
+}
+
+@test "voice-on-write passes Harper hits back as context on a pass" {
+	need_harper
+	printf 'It makes the change a easier sell.\n' >"$DIR/grammar.md"
+	out=$(jq -n --rawfile b "$DIR/grammar.md" --arg f "$DIR/g.md" '{tool_input: {file_path: $f, content: $b}}' | "$VOICE_ON_WRITE")
+	[[ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.additionalContext)" == *"Harper.AnA"* ]]
+	out=$(jq -n --rawfile b "$DIR/clean.md" --arg f "$DIR/c.md" '{tool_input: {file_path: $f, content: $b}}' | "$VOICE_ON_WRITE")
+	[ -z "$out" ]
+}
