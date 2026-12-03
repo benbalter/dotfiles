@@ -72,6 +72,9 @@
     "**/*.css",
     "**/*.scss"
   ],
+  // Error Lens repeats every prose-linter hit (LTeX+, Harper, cSpell) inline and
+  // highlights the line, which buries Markdown. Squiggles and Problems stay.
+  "errorLens.excludePatterns": ["**/*.md"],
   "gitlens.advanced.messages": {
     "suppressIntegrationRequestTimedOutWarning": true
   },
