@@ -315,6 +315,23 @@ REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 	done < <(yq -r '.launch_agents_work_disabled[]' "$REPO_ROOT/config.yml")
 }
 
+@test "files rendered on a work Mac are linked dotfiles" {
+	while IFS= read -r file; do
+		yq -r '.dotfiles_files_macos[]' "$REPO_ROOT/config.yml" | grep -qxF "$file" ||
+			fail "dotfiles_rendered_on_work entry '$file' isn't in dotfiles_files_macos"
+	done < <(yq -r '.dotfiles_rendered_on_work[]' "$REPO_ROOT/config.yml")
+}
+
+@test "a work Mac can fill in VS Code's LanguageTool server" {
+	# The playbook replaces exactly this line on a work Mac; if it changed
+	# shape, the work Mac would keep pointing LTeX+ at a server it doesn't run.
+	settings="$REPO_ROOT/Library/Application Support/Code/User/settings.json"
+	count=$(grep -cE '"ltex\.languageToolHttpServerUri": "[^"]*"' "$settings")
+	[ "$count" -eq 1 ] || fail "expected one ltex.languageToolHttpServerUri line, found $count"
+	grep -qF "ltex_uri_pattern: '\"ltex\\.languageToolHttpServerUri\": \"[^\"]*\"'" "$REPO_ROOT/playbook.yml" ||
+		fail "playbook.yml's ltex_uri_pattern no longer matches this test's pattern"
+}
+
 @test "no retired dotfile is still linked" {
 	# The playbook would link it, then remove the link, on every run.
 	while IFS= read -r file; do

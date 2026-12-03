@@ -126,10 +126,12 @@
       tags: [dotfiles]
       vars:
         dotfile_links: >-
-          {{ (dotfiles_files | map('community.general.dict_kv', 'src')
+          {{ ((dotfiles_files | map('community.general.dict_kv', 'src')
               | zip(dotfiles_files | map('community.general.dict_kv', 'dest'))
               | map('combine') | list)
-             + dotfile_links_common }}
+             + dotfile_links_common)
+             | rejectattr('dest', 'in', dotfiles_rendered_on_work if is_work else [])
+             | list }}
       block:
         # Create each link's parent under user_dir before symlinking. These
         # parents (e.g. ~/.config/ghostty) are otherwise only made by the
@@ -198,6 +200,66 @@
           when:
             - item.stat.islnk | default(false)
             - item.stat.lnk_source.startswith(playbook_dir ~ '/')
+
+    # VS Code can't layer one machine's value over a shared settings.json, and
+    # a work Mac doesn't run the Homebrew LanguageTool server the tracked file
+    # points LTeX+ at. So a work Mac gets a regular file rendered from the
+    # tracked one, with the server from DOTFILES_LANGUAGETOOL_URL in the
+    # untracked env file, or blank when that's unset, which makes LTeX+ use its
+    # bundled, on-device LanguageTool. That keeps the URL out of this public
+    # repo, and it means no local proxy listener for endpoint security to flag.
+    # The cost: settings changed in VS Code's UI on a work Mac are overwritten
+    # here (with a timestamped backup beside the file), so edit the tracked one.
+    - name: Render VS Code settings on a work Mac
+      when: is_work
+      tags: [dotfiles]
+      vars:
+        vscode_settings_src: "{{ playbook_dir }}/Library/Application Support/Code/User/settings.json"
+        vscode_settings_dest: "{{ ansible_facts['user_dir'] }}/Library/Application Support/Code/User/settings.json"
+        # Also matched by test/config.bats, so a reformat can't silently stop
+        # the work value from being filled in.
+        ltex_uri_pattern: '"ltex\.languageToolHttpServerUri": "[^"]*"'
+      block:
+        - name: Read the work Mac's LanguageTool server
+          ansible.builtin.command:
+            argv:
+              - sh
+              - -c
+              - '. "$1/lib/profile" && printf %s "${DOTFILES_LANGUAGETOOL_URL:-}"'
+              - sh
+              - "{{ playbook_dir }}"
+          register: languagetool_url
+          check_mode: false
+          changed_when: false
+
+        - name: Check the tracked settings set the LanguageTool server once
+          ansible.builtin.assert:
+            that: lookup('file', vscode_settings_src) | regex_findall(ltex_uri_pattern) | length == 1
+            fail_msg: "{{ vscode_settings_src }} must set ltex.languageToolHttpServerUri on exactly one line"
+            quiet: true
+
+        - name: Stat the VS Code settings target
+          ansible.builtin.stat:
+            path: "{{ vscode_settings_dest }}"
+          register: vscode_settings_stat
+
+        # Writing through the symlink would put the work URL in this repo.
+        - name: Remove the VS Code settings symlink
+          ansible.builtin.file:
+            path: "{{ vscode_settings_dest }}"
+            state: absent
+          when: vscode_settings_stat.stat.islnk | default(false)
+
+        - name: Write VS Code settings with the work Mac's LanguageTool server
+          ansible.builtin.copy:
+            content: |
+              {{ lookup('file', vscode_settings_src)
+                 | regex_replace(ltex_uri_pattern,
+                     '"ltex.languageToolHttpServerUri": ' ~ (languagetool_url.stdout | to_json)) }}
+            dest: "{{ vscode_settings_dest }}"
+            mode: "0644"
+            follow: false
+            backup: true
 
     # .gitconfig.macos signs commits and tags through 1Password's op-ssh-sign,
     # and a work Mac doesn't install 1Password, so every commit there failed.

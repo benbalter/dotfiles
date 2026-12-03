@@ -118,6 +118,13 @@ dotfile_links_common:
 
 dotfiles_files: "{{ dotfiles_files_common + dotfiles_files_macos }}"
 
+# Linked on a personal Mac, but written as a regular file on a work Mac, with
+# machine-only values from ~/.config/dotfiles/env filled in: the values can't
+# be in this public repo, and VS Code can't layer one setting over a shared
+# settings.json. See "Render VS Code settings on a work Mac" in playbook.yml.
+dotfiles_rendered_on_work:
+  - Library/Application Support/Code/User/settings.json
+
 # Dotfiles the repo no longer ships. The playbook removes each $HOME link, but
 # only while it still points into this repo, so a real file put there by hand
 # survives. Removing the file from the repo alone left a dangling symlink.
