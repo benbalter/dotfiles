@@ -97,6 +97,16 @@ fi
 # with benbalter/vale-styles) runs on all of it. Instructions to run the check
 # kept getting half-followed; this makes skipping it impossible to miss.
 voice_check="$(dirname "$0")/../bin/voice-check"
+# Vale covers the words; the voice and self-check live in the writing-style
+# skill, which kept getting skipped when loading it was only an instruction.
+# skill-loaded fails open without a transcript or the skill installed.
+need_style() {
+	printf '%s' "$input" | "$(dirname "$0")/../bin/skill-loaded" writing-style ||
+		deny "Load the writing-style skill first (Skill tool) and run its self-check on the draft, then rerun. voice-check only covers the words."
+}
+if matches "${start}([^[:space:];&|]*/)?paste-draft([[:space:]]|$)" && ! matches "paste-draft[[:space:]]+--raw"; then
+	need_style
+fi
 if matches "${start}pbcopy([[:space:]]|$|[;&|)])" ||
 	matches "${start}osascript[^;&|]*rich-copy" ||
 	# Unanchored on purpose: a JXA heredoc puts the pasteboard call on its
@@ -126,6 +136,7 @@ if matches "${start}(gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment|re
 		if [ ! -f "$bodyfile" ]; then
 			deny "Couldn't find the body file $bodyfile to run voice-check on. Write it first."
 		fi
+		need_style
 		# Exit 2 means voice-check can't run here (no Vale); don't block on that.
 		rc=0
 		report=$(cd "$cwd" && "$voice_check" "$bodyfile" 2>&1) || rc=$?

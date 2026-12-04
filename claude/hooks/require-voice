@@ -17,6 +17,17 @@ text=$(printf '%s' "$input" | jq -r '.tool_input | [.body, .description, .commen
 	| map(select(type == "string" and length > 0)) | join("\n\n")')
 [ -n "$text" ] || exit 0
 
+# Vale covers the words; the voice and self-check live in the skill, which
+# kept getting skipped when loading it was only an instruction.
+if ! printf '%s' "$input" | "$(dirname "$0")/../bin/skill-loaded" writing-style; then
+	jq -n '{hookSpecificOutput: {
+		hookEventName: "PreToolUse",
+		permissionDecision: "deny",
+		permissionDecisionReason: "Load the writing-style skill first (Skill tool), run its self-check on this text, then retry. voice-check only covers the words."
+	}}'
+	exit 0
+fi
+
 # Exit 2 means voice-check can't run here (no Vale); don't block on that.
 rc=0
 report=$(printf '%s\n' "$text" | "$voice_check" --ext .md 2>&1) || rc=$?

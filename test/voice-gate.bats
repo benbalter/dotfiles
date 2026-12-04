@@ -159,3 +159,72 @@ need_harper() {
 	out=$(jq -n --rawfile b "$DIR/clean.md" --arg f "$DIR/c.md" '{tool_input: {file_path: $f, content: $b}}' | "$VOICE_ON_WRITE")
 	[ -z "$out" ]
 }
+
+SKILL_LOADED="$REPO_ROOT/claude/bin/skill-loaded"
+
+# fake_session: a HOME with writing-style installed and an empty transcript.
+fake_session() {
+	mkdir -p "$DIR/home/.claude/skills/writing-style" "$DIR/t"
+	: >"$DIR/t/s.jsonl"
+}
+
+# loaded: skill-loaded's exit status for the fake transcript.
+loaded() {
+	jq -n --arg t "$DIR/t/s.jsonl" '{transcript_path: $t}' | HOME="$DIR/home" "$SKILL_LOADED" writing-style
+}
+
+@test "skill-loaded finds a Skill call, a typed /command, or a subagent's load" {
+	fake_session
+	run loaded
+	[ "$status" -eq 1 ]
+	printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"writing-style"}}]}}' >"$DIR/t/s.jsonl"
+	run loaded
+	[ "$status" -eq 0 ]
+	printf '%s\n' '{"type":"user","message":{"content":"<command-name>/writing-style</command-name>"}}' >"$DIR/t/s.jsonl"
+	run loaded
+	[ "$status" -eq 0 ]
+	: >"$DIR/t/s.jsonl"
+	mkdir -p "$DIR/t/s/subagents"
+	printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"writing-style"}}]}}' >"$DIR/t/s/subagents/agent-1.jsonl"
+	run loaded
+	[ "$status" -eq 0 ]
+}
+
+@test "skill-loaded ignores other skills" {
+	fake_session
+	printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"writing-style-extra"}}]}}' >"$DIR/t/s.jsonl"
+	run loaded
+	[ "$status" -eq 1 ]
+	# A tool result that only quotes a Skill call isn't a load.
+	printf '%s\n' '{"type":"user","message":{"content":[{"type":"tool_result","content":"\"name\":\"Skill\",\"input\":{\"skill\":\"writing-style\"} <command-name>/writing-style</command-name>"}]}}' >"$DIR/t/s.jsonl"
+	run loaded
+	[ "$status" -eq 1 ]
+}
+
+@test "skill-loaded fails open without a transcript or the skill" {
+	fake_session
+	run sh -c "echo '{}' | HOME='$DIR/home' '$SKILL_LOADED' writing-style"
+	[ "$status" -eq 0 ]
+	rm -rf "$DIR/home/.claude/skills/writing-style"
+	run loaded
+	[ "$status" -eq 0 ]
+}
+
+@test "the voice gates require writing-style when a transcript shows it wasn't loaded" {
+	fake_session
+	out=$(jq -n --rawfile b "$DIR/clean.md" --arg t "$DIR/t/s.jsonl" '{tool_input: {body: $b}, transcript_path: $t}' | HOME="$DIR/home" "$REQUIRE_VOICE")
+	[ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ]
+	out=$(jq -n --rawfile b "$DIR/clean.md" --arg f "$DIR/x.md" --arg t "$DIR/t/s.jsonl" '{tool_input: {file_path: $f, content: $b}, transcript_path: $t}' | HOME="$DIR/home" "$VOICE_ON_WRITE")
+	[ "$(printf '%s' "$out" | jq -r .decision)" = block ]
+	for c in "paste-draft $DIR/clean.md" "gh pr comment 1 --body-file clean.md"; do
+		out=$(jq -n --arg c "$c" --arg d "$DIR" --arg t "$DIR/t/s.jsonl" '{tool_input: {command: $c}, cwd: $d, transcript_path: $t}' | HOME="$DIR/home" "$GUARD_BASH")
+		[ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.permissionDecision)" = deny ]
+	done
+	out=$(jq -n --arg c "paste-draft --raw $DIR/clean.md" --arg d "$DIR" --arg t "$DIR/t/s.jsonl" '{tool_input: {command: $c}, cwd: $d, transcript_path: $t}' | HOME="$DIR/home" "$GUARD_BASH")
+	[ -z "$out" ]
+	# Once it's loaded, the gates fall through to voice-check (which can't
+	# run under this HOME, so they pass).
+	printf '%s\n' '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Skill","input":{"skill":"writing-style"}}]}}' >"$DIR/t/s.jsonl"
+	out=$(jq -n --rawfile b "$DIR/clean.md" --arg t "$DIR/t/s.jsonl" '{tool_input: {body: $b}, transcript_path: $t}' | HOME="$DIR/home" "$REQUIRE_VOICE")
+	[ -z "$out" ]
+}

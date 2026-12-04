@@ -1,0 +1,45 @@
+#!/bin/sh
+# Whether this Claude Code session has loaded a skill, read from the hook's
+# JSON on stdin. The voice gates use it to require writing-style: Vale only
+# covers the banned words, and the skill's voice and self-check were skipped
+# whenever loading it was left to an instruction.
+#
+# Usage: skill-loaded NAME < hook-input.json
+# Exit: 0 loaded (or can't tell), 1 not loaded.
+#
+# A load is a Skill tool call for NAME, or the user typing /NAME. Subagent
+# transcripts (<session>/subagents/*.jsonl) count too, since a subagent's
+# hook may be handed the parent's transcript. It fails open when there's no
+# transcript (OpenCode, older Claude Code) or the skill isn't installed
+# (Codespaces), so a machine that can't load it isn't locked out.
+
+set -eu
+# shellcheck disable=SC3040
+(set -o pipefail) 2>/dev/null && set -o pipefail || true
+
+name=${1:?usage: skill-loaded NAME < hook-input.json}
+command -v jq >/dev/null || exit 0
+[ -d "$HOME/.claude/skills/$name" ] || exit 0
+
+transcript=$(jq -r '.transcript_path // empty' 2>/dev/null || true)
+[ -n "$transcript" ] && [ -f "$transcript" ] || exit 0
+
+# Grep narrows the lines, then jq matches only real records: a grep alone
+# matched tool output that merely quoted a Skill call, like a search of
+# another transcript or this script's own tests.
+# shellcheck disable=SC2016
+filter='select((.type == "assistant" and any(.message.content[]?;
+		.type == "tool_use" and .name == "Skill" and .input.skill == $n))
+	or (.type == "user" and (.message.content | type) == "string"
+		and (.message.content | contains("<command-name>/" + $n + "</command-name>"))))'
+found() { # found FILE
+	grep -F -- "$name" "$1" 2>/dev/null | jq -c --arg n "$name" "$filter" 2>/dev/null | grep -q .
+}
+found "$transcript" && exit 0
+subagents="${transcript%.jsonl}/subagents"
+if [ -d "$subagents" ]; then
+	for f in "$subagents"/*.jsonl; do
+		[ -f "$f" ] && found "$f" && exit 0
+	done
+fi
+exit 1
