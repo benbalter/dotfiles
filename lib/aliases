@@ -113,6 +113,9 @@ alias myip="curl icanhazip.com"
 alias up="$DOTFILES_ROOT/script/update"
 # shellcheck disable=SC2139
 alias setup="$DOTFILES_ROOT/script/setup"
+# Same script: setup is idempotent, so re-applying config.yml is just setup again.
+# shellcheck disable=SC2139
+alias apply="$DOTFILES_ROOT/script/setup"
 # shellcheck disable=SC2139
 alias clean="$DOTFILES_ROOT/script/clean"
 

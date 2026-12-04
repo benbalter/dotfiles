@@ -92,8 +92,6 @@ refute_called() {
 	assert_called "brew update"
 	assert_called "brew upgrade --formula"
 	assert_called "brew bundle install --no-upgrade"
-	assert_called "brew autoremove"
-	assert_called "brew cleanup"
 	assert_called "mise upgrade"
 	assert_called "claude plugin marketplace update"
 	assert_called "claude plugin update on@market"
@@ -202,8 +200,6 @@ refute_called() {
 	refute_called '^brew upgrade$'
 	# Edits the tracked Brewfile; needs a human to review.
 	refute_called '^audit-casks'
-	# May prompt for sudo.
-	refute_called '^mole'
 	# A pull that needs auth or conflicts has no one to see it.
 	refute_called '^git'
 	# Can hang on an App Store sign-in and hold the lock.
@@ -308,16 +304,10 @@ refute_called() {
 	refute_called '^brew upgrade --formula'
 	assert_called "audit-casks --comment"
 	assert_called "mas upgrade"
-	assert_called "mole clean"
-	# Re-applies defaults and security settings, but not app preferences.
-	# Through script/ansible, which asks for the sudo password only when
-	# there's a terminal to ask in.
-	assert_called "script/ansible --tags defaults,security --skip-tags app-preferences"
+	# Applying config is setup's (apply's) job, not up's.
+	refute_called '^script/ansible'
 	refute_called '^ansible-playbook'
-	# The sudo prompt comes first, not 20 minutes in after the brew work.
-	ansible_line=$(grep -n '^script/ansible' "$LOG" | head -1 | cut -d: -f1)
-	brew_line=$(grep -n '^brew update' "$LOG" | head -1 | cut -d: -f1)
-	[ "$ansible_line" -lt "$brew_line" ] || fail "script/ansible ran after brew update:$(printf '\n%s' "$(cat "$LOG")")"
+	refute_called 'chrome-policy'
 }
 
 @test "update after script/setup skips what setup just did" {

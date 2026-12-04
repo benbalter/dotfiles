@@ -19,12 +19,12 @@
 - `script/audit-casks` — Report casks whose apps haven't been opened lately; `--comment` proposes removals in the `Brewfile`
 - `script/audit-baseline` — Read-only audit against [NIST mSCP](https://github.com/usnistgov/macos_security)'s CIS Level 1 rules, with `config.yml`'s overrides and exceptions; `--verbose` lists every rule, `--offline` skips the fetch
 - `script/backup` — Encrypted off-site backup of `config.yml`'s `backup_paths` with [restic](https://restic.net), run nightly by `script/update`; `--setup` copies its credentials from 1Password to the Keychain, `--snapshots` lists snapshots, `--restore <dir>` restores the latest
-- `script/chrome-policy` — Apply `chrome/policies.json` to Chrome profiles through the Google Workspace Chrome Policy API (via GAM); `--check` shows drift, `--setup` asks questions. `up` runs it from a terminal
+- `script/chrome-policy` — Apply `chrome/policies.json` to Chrome profiles through the Google Workspace Chrome Policy API (via GAM); `--check` shows drift, `--setup` asks questions. `apply` runs it from a terminal
 - `script/claude-ai-prefs` — Copy `claude/preferences.md` for pasting into claude.ai; `--check` says whether the pasted copy is stale
 - `script/spotlight-exclusions` — Show whether Spotlight skips `config.yml`'s `spotlight_exclusions`; `--apply` writes them (needs sudo), `--indexed` lists what's still indexed
 - `script/git-work-identity` — On a work Mac, give work repos the work email and write the leak-guard rules; `--check` reports without writing
 - `script/update-brewfile` — Sync the `Brewfile` with what's installed (personal Mac only: on a work Mac the dump would drop every skipped entry)
-- `script/clean` — Uninstall everything not in the `Brewfile` (`brew bundle cleanup --force`; destructive); aliased to `clean`
+- `script/clean` — Remove unused Homebrew dependencies and old versions, and run mole's cleanup from a terminal; `--uninstall` also removes everything not in the `Brewfile` (destructive). Aliased to `clean`; `up` doesn't run it
 - `script/install-tools` — Install delta, zoxide, fzf and yq on Linux without Homebrew (Codespaces, devcontainer)
 - `script/app-preferences` — Merge the settings in `app-preferences/<domain>.plist` into each app's defaults (CleanShot X, Thaw, Safari, keyboard shortcuts), and `app-preferences/json/<path>` into JSON settings files under `$HOME` (Docker Desktop); `--check` shows drift. The playbook's `defaults` tag runs it
 - `script/lint` — Run all linters (see [Linting](#linting))
@@ -89,7 +89,7 @@ sudo -v
 ~/.files/script/setup --work   # employer-managed Mac
 ```
 
-The playbook installs Homebrew and the `Brewfile`, Mac App Store apps, dotfile symlinks, oh-my-zsh, mise runtimes and CLIs, Claude Code settings, the Dock, system and user defaults, and security settings (firewall, Gatekeeper, TouchID for `sudo`, and FileVault). On a work Mac it leaves the firewall, FileVault, remote-access and System Settings lockdowns, update policy, the login window and the computer name to IT. Gatekeeper, TouchID for `sudo`, and turning off automatic login still apply. Setup then runs `up` (`script/update`) once. It is macOS-only; on Linux, use `install.sh`.
+The playbook installs Homebrew and the `Brewfile`, Mac App Store apps, dotfile symlinks, oh-my-zsh, mise runtimes and CLIs, Claude Code settings, the Dock, system and user defaults, and security settings (firewall, Gatekeeper, TouchID for `sudo`, and FileVault). On a work Mac it leaves the firewall, FileVault, remote-access and System Settings lockdowns, update policy, the login window and the computer name to IT. Gatekeeper, TouchID for `sudo`, and turning off automatic login still apply. The first setup then runs `up` (`script/update`) once. Setup is idempotent, so `apply` is an alias for it: run it again to re-apply `config.yml` after a change. It is macOS-only; on Linux, use `install.sh`.
 
 To run part of the playbook, pass tags (`dotfiles`, `packages`, `homebrew`, `mise`, `claude`, `macos`, `defaults`, `dock`, `security`, `ohmyzsh`, …), and add `--check --diff` to preview:
 
@@ -114,9 +114,9 @@ These dotfiles are automatically applied to new Codespaces when configured in yo
 
 ### Updating
 
-Run `up` (alias for `script/update`). It pulls this repo (when the tree is clean), upgrades Homebrew and installs any new `Brewfile` entries, upgrades Mac App Store apps, mise tools (including global npm CLIs), oh-my-zsh, and tldr pages, refreshes this repo's npm/gem/Python/Ansible dependencies, clones or pulls the private `writing-style` Claude Code skill into `~/projects` (linking it into `~/.claude/skills`), and lists pending macOS updates without installing them. From a terminal it also re-applies the playbook's `defaults` and `security` tags (asking for your sudo password; app preferences are left to `script/doctor` to flag) and, on a personal Mac, applies `chrome/policies.json` with `script/chrome-policy` when it has drifted.
+Run `up` (alias for `script/update`). It pulls this repo (when the tree is clean), upgrades Homebrew and installs any new `Brewfile` entries, upgrades Mac App Store apps, mise tools (including global npm CLIs), oh-my-zsh, and tldr pages, refreshes this repo's npm/gem/Python/Ansible dependencies, clones or pulls the private `writing-style` Claude Code skill into `~/projects` (linking it into `~/.claude/skills`), and lists pending macOS updates without installing them. It doesn't run the playbook: `apply` (alias for `script/setup`) does that, and on a personal Mac also applies `chrome/policies.json` with `script/chrome-policy` when it has drifted.
 
-A launch agent also runs it nightly at midnight, logging to `~/Library/Logs/dotfiles-update.log`. It reads `~/.config/dotfiles/env` too, so machine-specific settings like a CA bundle apply headless. With no terminal attached, it skips anything that needs a human: cask and App Store upgrades, installing new casks and App Store apps, the `git pull`, `script/audit-casks`, and mole. A failed step doesn't stop the rest, but the run exits non-zero, and `script/doctor` reports which steps failed.
+A launch agent also runs it nightly at midnight, logging to `~/Library/Logs/dotfiles-update.log`. It reads `~/.config/dotfiles/env` too, so machine-specific settings like a CA bundle apply headless. With no terminal attached, it skips anything that needs a human: cask and App Store upgrades, installing new casks and App Store apps, the `git pull`, and `script/audit-casks`. A failed step doesn't stop the rest, but the run exits non-zero, and `script/doctor` reports which steps failed.
 
 ### Testing
 

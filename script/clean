@@ -1,13 +1,25 @@
 #!/bin/sh
-# Uninstall everything not in the Brewfile, e.g. casks script/audit-casks
-# commented out as PROPOSED REMOVAL.
-# Usage: script/clean
+# Housekeeping that `up` used to run every time: prune orphaned Homebrew
+# dependencies and old versions, then (from a terminal) mole's cache cleanup
+# and optimizations. --uninstall also removes everything not in the Brewfile,
+# e.g. casks script/audit-casks commented out as PROPOSED REMOVAL.
+# Usage: script/clean [--uninstall]
 
 set -eu
 # shellcheck disable=SC3040
 (set -o pipefail) 2>/dev/null && set -o pipefail || true
 
 cd "$(dirname "$0")/.."
+
+uninstall=
+case "${1:-}" in
+	--uninstall) uninstall=1 ;;
+	"") ;;
+	*)
+		echo "Usage: script/clean [--uninstall]" >&2
+		exit 1
+		;;
+esac
 
 # The Brewfile only describes macOS. On Linux, cleanup would uninstall
 # everything brew has installed.
@@ -16,5 +28,22 @@ if [ "$(uname)" != "Darwin" ]; then
 	exit 1
 fi
 
-# The repo's Brewfile, not --global, so this works before setup links ~/.Brewfile.
-brew bundle cleanup --file=Brewfile --force
+# Destructive, so only when asked. The repo's Brewfile, not --global, so this
+# works before setup links ~/.Brewfile.
+if [ -n "$uninstall" ]; then
+	echo "==> Uninstalling everything not in the Brewfile..."
+	brew bundle cleanup --file=Brewfile --force
+fi
+
+# Never removes a package you asked for: autoremove drops only dependencies
+# nothing needs anymore, and cleanup only old versions and downloads.
+echo "==> Removing unused dependencies and old versions..."
+brew autoremove
+brew cleanup
+
+# Mole may prompt for sudo, so only from a terminal.
+if command -v mole >/dev/null && [ -t 1 ]; then
+	echo "==> Cleaning up and optimizing with mole..."
+	mole clean
+	mole optimize
+fi

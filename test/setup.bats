@@ -40,7 +40,7 @@ teardown() {
 # run_setup [flag]: script/setup with the playbook stubbed out too.
 run_setup() {
 	printf '#!/bin/sh\necho "ansible $*" >>"%s"\n' "$LOG" >"$ROOT/script/ansible"
-	run env -u DOTFILES_PROFILE XDG_CONFIG_HOME="$ROOT/config" "$ROOT/script/setup" "$@"
+	run env -u DOTFILES_PROFILE XDG_CONFIG_HOME="$ROOT/config" XDG_STATE_HOME="$ROOT/state" "$ROOT/script/setup" "$@"
 }
 
 # run_ansible [args]: script/ansible with no terminal on stdin. CI and the
@@ -52,12 +52,20 @@ run_ansible() {
 		"$ROOT/script/ansible" "$@" </dev/null
 }
 
-@test "setup runs bootstrap, the playbook and update, in that order" {
+@test "first setup runs bootstrap, the playbook and update, in that order" {
 	run_setup
 	[ "$status" -eq 0 ] || fail "exit $status: $output"
 	echo "$output" | grep -q "Profile: personal" || fail "$output"
 	[ "$(tr '\n' ',' <"$LOG")" = "bootstrap ,ansible ,update ," ] || fail "ran: $(cat "$LOG")"
 	[ ! -e "$ROOT/config/dotfiles/env" ] || fail "wrote a profile nobody asked for"
+}
+
+@test "setup run again (apply) re-applies config without updating" {
+	mkdir -p "$ROOT/state/dotfiles"
+	echo "finished=2026-12-01 00:00" >"$ROOT/state/dotfiles/update-status"
+	run_setup
+	[ "$status" -eq 0 ] || fail "exit $status: $output"
+	[ "$(tr '\n' ',' <"$LOG")" = "bootstrap ,ansible ," ] || fail "ran: $(cat "$LOG")"
 }
 
 @test "setup --work records the profile before anything runs" {

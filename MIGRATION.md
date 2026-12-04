@@ -186,7 +186,7 @@ An employer-managed Mac runs the same playbook with `DOTFILES_PROFILE=work` ([`l
 
 ### After setup
 
-- [ ] On a work Mac set up before the work email existed (or after a change to the two variables above), apply it without a full setup. `up` won't, since it reruns only the playbook's `defaults,security` tags:
+- [ ] On a work Mac set up before the work email existed (or after a change to the two variables above), apply it, with `apply` or with just these steps:
   1. Add `DOTFILES_WORK_EMAIL` and `DOTFILES_WORK_GIT_REMOTES` to `~/.config/dotfiles/env`, as above.
   2. Run `~/.files/script/git-work-identity`. It prints `changed` when it writes `~/.config/git/work`.
   3. In a work repo and in `~/.files`, run `git config --show-origin user.email`. Expect the work email, then the personal one.

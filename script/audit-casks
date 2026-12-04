@@ -10,11 +10,11 @@
 # can't date — never-opened, untracked, or app-less (fonts, drivers, plugins) —
 # are left untouched, because that bucket includes apps you do use but macOS
 # just doesn't track (e.g. browsers, GitHub Desktop). Guessing there would let
-# `clean` uninstall something you rely on.
+# `clean --uninstall` uninstall something you rely on.
 #
 # Workflow: run --comment (or let `up` do it), eyeball the `git diff` in your
-# dotfiles, delete anything you want to keep, then run `clean` to uninstall the
-# casks still commented out. `update-brewfile` refuses to run in between: its
+# dotfiles, delete anything you want to keep, then run `clean --uninstall` to
+# uninstall the casks still commented out. `update-brewfile` refuses to run in between: its
 # `brew bundle dump` rewrites the Brewfile from what's installed, which would
 # silently erase these proposals.
 
@@ -206,7 +206,7 @@ if [ "$MODE" = report ]; then
 	done | sort -k1,1rn | cut -f2-
 	echo
 	echo "==> Review the list, then edit $BREWFILE to drop what you no longer"
-	echo "    want (or run 'audit-casks --comment'). Run 'clean' to uninstall."
+	echo "    want (or run 'audit-casks --comment'). Run 'clean --uninstall' to uninstall."
 	exit 0
 fi
 
@@ -255,7 +255,7 @@ done <"$real"
 if [ "$changed" -eq 1 ]; then
 	cat "$tmp" >"$real"
 	echo "==> Commented out casks idle >= ${STALE_DAYS} days in $real."
-	echo "    Review the diff, then run 'clean' to uninstall them."
+	echo "    Review the diff, then run 'clean --uninstall' to uninstall them."
 else
 	echo "==> No casks idle >= ${STALE_DAYS} days; nothing to propose."
 fi

@@ -27,8 +27,21 @@ teardown() {
 	[ ! -s "$LOG" ] || fail "brew was called: $(cat "$LOG")"
 }
 
-@test "clean cleans up against the repo Brewfile on macOS" {
-	run env PATH="$STUB_BIN:$PATH" "$REPO_ROOT/script/clean"
+@test "clean prunes without uninstalling by default" {
+	run env PATH="$STUB_BIN:$PATH" "$REPO_ROOT/script/clean" </dev/null
 	[ "$status" -eq 0 ] || fail "$output"
-	[ "$(cat "$LOG")" = "brew bundle cleanup --file=Brewfile --force" ] || fail "$(cat "$LOG")"
+	[ "$(tr '\n' ',' <"$LOG")" = "brew autoremove,brew cleanup," ] || fail "$(cat "$LOG")"
+}
+
+@test "clean --uninstall also removes what's not in the repo Brewfile" {
+	run env PATH="$STUB_BIN:$PATH" "$REPO_ROOT/script/clean" --uninstall
+	[ "$status" -eq 0 ] || fail "$output"
+	[ "$(head -1 "$LOG")" = "brew bundle cleanup --file=Brewfile --force" ] || fail "$(cat "$LOG")"
+	grep -qx "brew autoremove" "$LOG" || fail "$(cat "$LOG")"
+}
+
+@test "clean rejects an unknown flag before running anything" {
+	run env PATH="$STUB_BIN:$PATH" "$REPO_ROOT/script/clean" --force
+	[ "$status" -eq 1 ] || fail "$output"
+	[ ! -s "$LOG" ] || fail "brew was called: $(cat "$LOG")"
 }

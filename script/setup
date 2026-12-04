@@ -30,11 +30,25 @@ script/bootstrap
 echo "==> Running Ansible playbook..."
 script/ansible
 
+# Chrome policy lives in the Workspace org unit, not on this Mac, so it's
+# applied here alongside the playbook. Terminal only: it reads GAM's
+# credentials from 1Password, which needs Touch ID. A work Mac's Chrome
+# belongs to the employer, and its 1Password may not hold the personal item.
+if [ -t 1 ] && [ "$DOTFILES_PROFILE" != work ] && [ -x script/chrome-policy ] &&
+	command -v op >/dev/null && command -v gam >/dev/null &&
+	! script/chrome-policy --check >/dev/null 2>&1; then
+	echo "==> Applying Chrome policy..."
+	script/chrome-policy
+fi
+
 # The playbook installs packages but doesn't run the rest of `up` (mas
 # upgrade, npm ci, bundle, pip, oh-my-zsh, tldr), so a new machine would
-# otherwise wait for the first nightly run to get them (#73).
+# otherwise wait for the first nightly run to get them (#73). Only on that
+# first run, though: once `up` has recorded a run, this script is `apply`,
+# which re-applies config and leaves updating to `up`.
 # DOTFILES_SETUP_RAN skips what bootstrap and the playbook just did (the
-# venv, collections, brew bundle, and a second playbook pass with its own
-# sudo prompt).
-echo "==> Updating everything..."
-DOTFILES_SETUP_RAN=1 script/update
+# venv, collections and brew bundle).
+if ! [ -f "$DOTFILES_STATE_DIR/update-status" ]; then
+	echo "==> First run: updating everything..."
+	DOTFILES_SETUP_RAN=1 script/update
+fi
