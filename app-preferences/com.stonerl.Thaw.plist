@@ -18,51 +18,6 @@
 	<true/>
 	<key>ItemSpacingOffset</key>
 	<real>0.0</real>
-	<key>MenuBarItemManager.savedSectionOrder</key>
-	<dict>
-		<key>hidden</key>
-		<array>
-			<string>com.elgato.StreamDeck:Item-0</string>
-			<string>com.varentsov.onairmode:Item-0</string>
-			<string>com.gifox.gifox2:Item-0</string>
-			<string>org.openlogi.agent:Item-0</string>
-			<string>pl.maketheweb.cleanshotx:_NS:127</string>
-			<string>com.electron.ollama:Item-0</string>
-			<string>com.mutedeck.mac:Item-0</string>
-		</array>
-		<key>visible</key>
-		<array>
-			<string>com.objective-see.oversight:_NS:13</string>
-			<string>com.objective-see.lulu.app:_NS:52</string>
-			<string>com.google.drivefs:Google Drive</string>
-			<string>com.apple.MenuBarAgent:menu-bar-overflow-indicator</string>
-			<string>com.apple.MenuBarAgent:com.apple.menuextra.audiovideo</string>
-			<string>org.pqrs.Karabiner-Console-User-Server:Item-0</string>
-			<string>com.anthropic.claudefordesktop:Item-0</string>
-			<string>com.elijahpotter.harper-desktop:Item-0</string>
-			<string>dev.ajkueterman.unclack:Item-0</string>
-			<string>com.apple.MenuBarAgent:menu-bar-overflow-indicator-expanded</string>
-			<string>com.apple.MenuBarAgent:Show Hidden Menu Bar Items</string>
-			<string>com.adguard.mac.adguard:Item-0</string>
-			<string>com.1password.1password:Item-0</string>
-			<string>com.elgato.CameraHub:Item-0</string>
-			<string>org.languagetool.desktop:LanguageToolMenuBarExtraButton</string>
-			<string>us.zoom.xos:Item-0</string>
-			<string>com.stonerl.Thaw:Thaw.ControlItem.Visible</string>
-			<string>com.displaylink.DisplayLinkUserAgent:Item-0</string>
-			<string>com.intelliscapesolutions.caffeine:Item-0</string>
-			<string>com.apple.MenuBarAgent:com.apple.menuextra.wifi</string>
-			<string>com.apple.MenuBarAgent:com.apple.menuextra.battery</string>
-			<string>com.electron.dockerdesktop:Item-0</string>
-			<string>com.corsair.ControlCenter:Item-0</string>
-			<string>explorer.exe:Item-0</string>
-			<string>uk.whatcable.whatcable:Item-0</string>
-			<string>com.apple.MenuBarAgent:com.apple.menuextra.user</string>
-			<string>org.videolan.vlc:_NS:184</string>
-			<string>com.apple.MenuBarAgent:com.apple.menuextra.controlcenter</string>
-			<string>com.apple.MenuBarAgent:com.apple.menuextra.clock</string>
-		</array>
-	</dict>
 	<key>NewItemsSection</key>
 	<string>hidden</string>
 	<key>RehideInterval</key>
