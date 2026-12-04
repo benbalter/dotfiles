@@ -60,6 +60,10 @@
       }
     }
   },
+  "statusLine": {
+    "type": "command",
+    "command": "\"$HOME\"/.files/claude/bin/statusline"
+  },
   "advisorModel": "opus",
   "skipWorkflowUsageWarning": true,
   "theme": "auto",
