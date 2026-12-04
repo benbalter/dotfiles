@@ -263,6 +263,13 @@ fi
 if command -v mise >/dev/null; then
 	echo "==> Updating mise tools..."
 	step mise upgrade
+	# npm silently drops an optional dependency whose download fails, and the
+	# ~200MB claude-code-darwin-arm64 one did (2.1.334 "added 1 package in
+	# 21m"), leaving `claude` a stub that only prints "native binary not
+	# installed". A forced reinstall fetches it again.
+	if command -v claude >/dev/null && ! claude --version >/dev/null 2>&1; then
+		step mise install -f npm:@anthropic-ai/claude-code
+	fi
 fi
 
 # Claude Code doesn't refresh third-party marketplaces on its own (cloudflare's
