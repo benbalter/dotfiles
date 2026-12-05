@@ -15,7 +15,7 @@ dscl . list /Users UniqueID | while read -r name uid; do
 	[ "$uid" -ge 501 ] && [ "$name" != "$me" ] || continue
 	shell="$(dscl . read "/Users/$name" UserShell 2>/dev/null | awk '{print $2}')"
 	case "$shell" in "" | /usr/bin/false | /sbin/nologin) continue ;; esac
-	if dscl . read "/Users/$name" IsHidden 2>/dev/null | grep -q ': 1$'; then
+	if dscl . read "/Users/$name" IsHidden 2>/dev/null | grep ': 1$' >/dev/null; then
 		continue
 	fi
 	echo "$name"

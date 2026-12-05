@@ -165,7 +165,7 @@ for rule in $rules; do
 		# (`defaults read` of a missing key, the expected answer for some) would
 		# fail the pipeline even when grep matched.
 		out=$(PATH="$PATH:/usr/libexec/ApplicationFirewall" sh -c "$check" 2>/dev/null || true)
-		if printf '%s\n' "$out" | grep -Eq "$expect"; then
+		if printf '%s\n' "$out" | grep -E "$expect" >/dev/null; then
 			report PASS "$rule" "override"
 		else
 			report FAIL "$rule" "override: \`$check\` didn't print /$expect/"
@@ -190,9 +190,9 @@ for rule in $rules; do
 	want=$(yq -r '.result // {} | to_entries[0].value // ""' "$file" | sed "s/\$ODV/$odv/g")
 	[ "$(yq -r '.result // {} | keys[0] // ""' "$file")" != boolean ] || case "$want" in true) want=1 ;; false) want=0 ;; esac
 
-	if printf '%s' "$code" | grep -Eq 'defaults write|defaults delete|launchctl (load|unload|enable|disable|bootstrap|bootout|kickstart)|(^|[;&|[:space:]])rm[[:space:]]|pwpolicy[[:space:]]+-set|systemsetup[[:space:]]+-set|(^|[;&|[:space:]])(chmod|chown)[[:space:]]'; then
+	if printf '%s' "$code" | grep -E 'defaults write|defaults delete|launchctl (load|unload|enable|disable|bootstrap|bootout|kickstart)|(^|[;&|[:space:]])rm[[:space:]]|pwpolicy[[:space:]]+-set|systemsetup[[:space:]]+-set|(^|[;&|[:space:]])(chmod|chown)[[:space:]]' >/dev/null; then
 		report REFUSED "$rule" "its check would change something"
-	elif [ "$(id -u)" != 0 ] && printf '%s' "$code" | grep -q 'sudo'; then
+	elif [ "$(id -u)" != 0 ] && printf '%s' "$code" | grep 'sudo' >/dev/null; then
 		report "NEEDS ROOT" "$rule"
 	else
 		result=$(run_check "$code" "$want")

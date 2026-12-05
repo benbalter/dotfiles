@@ -167,7 +167,7 @@ jobs:
           [ "$(recap failed)" = "0" ] || { echo "FAIL: work dry run reported failed=$(recap failed)"; exit 1; }
           # -A2: profile_tasks (ansible.cfg) prints a timestamp line under
           # each task header, before its result.
-          echo "$output" | grep -A2 'TASK \[Set MacOS system defaults\]' | grep -q '^skipping' ||
+          echo "$output" | grep -A2 'TASK \[Set MacOS system defaults\]' | grep '^skipping' >/dev/null ||
             { echo "FAIL: the work profile didn't skip system defaults"; exit 1; }
           echo "Work profile dry run skipped system defaults"
 

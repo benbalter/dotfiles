@@ -402,7 +402,7 @@ write_status() {
 
 @test "doctor warns about a share open to guests" {
 	SHARING_OUT="$(printf 'name:\t\tSomeone Public Folder\npath:\t\t/Users/someone/Public\n\tsmb:\t{\n\t\tname:\tSomeone Public Folder\n\t\tguest access:\t1\n\t}')" \
-	UNAME=Darwin run_doctor
+		UNAME=Darwin run_doctor
 	echo "$security_output" | grep -q "warn  shares open to guests" || fail "$security_output"
 	echo "$security_output" | grep -q "^        Someone Public Folder$" || fail "$security_output"
 }

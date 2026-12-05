@@ -27,7 +27,7 @@ cd "${CLAUDE_PROJECT_DIR:-$(dirname "$0")/../..}"
 # every stop.
 git status --porcelain -- config.yml install.sh claude .claude .config/mise/config.toml \
 	Brewfile Brewfile.work-skip |
-	grep -q . || exit 0
+	grep . >/dev/null || exit 0
 
 # config.bats checks config.yml against the repo; install.bats is the one that
 # compares install.sh's links with config.yml (this hook ran only config.bats

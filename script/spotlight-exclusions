@@ -63,7 +63,7 @@ missing() {
 	have=$(excluded || true)
 	printf '%s\n' "$paths" | while IFS= read -r path; do
 		[ -n "$path" ] || continue
-		printf '%s\n' "$have" | grep -Fqx -- "$path" || printf '%s\n' "$path"
+		printf '%s\n' "$have" | grep -Fx -- "$path" >/dev/null || printf '%s\n' "$path"
 	done
 }
 

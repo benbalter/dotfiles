@@ -45,7 +45,7 @@ for repo in "$@"; do
 			cp -p "$src" "$dest"
 			echo "  refreshed  $repo: $rel"
 			refreshed=$((refreshed + 1))
-		elif case $rel in hooks/*) true ;; *) false ;; esac then
+		elif case $rel in hooks/*) true ;; *) false ;; esac; then
 			echo "  skipped    $repo: has its own ${rel#hooks/} hook"
 			foreign=$((foreign + 1))
 		fi

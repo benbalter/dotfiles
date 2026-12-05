@@ -34,7 +34,7 @@ fi
 [ -n "$plan" ] || exit 0
 
 # Any heading level, any case: "## Prior art", "### Prior Art".
-if printf '%s\n' "$plan" | grep -Eiq '^#+[[:space:]]+prior art'; then
+if printf '%s\n' "$plan" | grep -Ei '^#+[[:space:]]+prior art' >/dev/null; then
 	exit 0
 fi
 
