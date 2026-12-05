@@ -16,7 +16,7 @@ voice_check="$(dirname "$0")/../bin/voice-check"
 input=$(cat)
 file=$(printf '%s' "$input" | jq -r '.tool_input.file_path // empty')
 case $file in
-	*.md | *.markdown) ;;
+	*.md | *.mdx | *.markdown) ;;
 	*) exit 0 ;;
 esac
 # Notes to myself and vendored or generated files aren't Ben's voice.

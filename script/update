@@ -272,6 +272,14 @@ if [ -d "$WRITING_STYLE" ] && [ ! -e "$HOME/.claude/skills/writing-style" ]; the
 	mkdir -p "$HOME/.claude/skills"
 	step ln -s "$WRITING_STYLE" "$HOME/.claude/skills/writing-style"
 fi
+# voice-check lints with the skill's .vale.ini, whose styles are gitignored.
+# Without a sync, a fresh clone had none and every voice gate passed, and a
+# pull that bumped the pinned vale-styles release kept running the old rules.
+if [ -f "$WRITING_STYLE/.vale.ini" ] && command -v vale >/dev/null; then
+	echo "==> Syncing the writing-style skill's Vale styles..."
+	mkdir -p "$WRITING_STYLE/.github/styles"
+	step vale --config "$WRITING_STYLE/.vale.ini" sync
+fi
 
 if command -v npm >/dev/null; then
 	# `npm ci`, not `npm update`: these are only the repo's lint tools, and

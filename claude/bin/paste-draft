@@ -17,8 +17,12 @@ set -eu
 
 mode=rich
 case ${1:-} in
---linkedin) mode=linkedin; shift ;;
---raw) mode=raw; shift ;;
+	--linkedin)
+		mode=linkedin; shift
+		;;
+	--raw)
+		mode=raw; shift
+		;;
 esac
 [ $# -eq 1 ] && [ -f "$1" ] || {
 	echo "usage: paste-draft [--linkedin|--raw] FILE" >&2
@@ -48,7 +52,7 @@ fi
 
 if ! summary=$("$here/voice-check" "$draft"); then
 	printf '%s\n' "$summary"
-	echo "paste-draft: not copied. Fix the errors and warnings above, then rerun." >&2
+	echo "paste-draft: not copied. Fix the errors above, then rerun." >&2
 	exit 1
 fi
 printf '%s\n' "$summary"

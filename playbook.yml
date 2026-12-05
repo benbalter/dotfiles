@@ -551,18 +551,29 @@
       when: not is_ci
       tags: [packages, mise]
 
-    # Global Claude Code skills that ship no plugin: two that strip AI-slop
-    # patterns from prose, and Cloudflare's security audit skill. `creates` skips the network call (and keeps this idempotent) once the
-    # skill is symlinked into ~/.claude/skills by `skills add --global`. The
-    # skills CLI comes from mise (.config/mise/config.toml), via the play's PATH.
+    # Global Claude Code skills that ship no plugin, like Cloudflare's security
+    # audit skill. `creates` skips the network call (and keeps this idempotent)
+    # once the skill is symlinked into ~/.claude/skills by `skills add --global`.
+    # The skills CLI comes from mise (.config/mise/config.toml), via the play's PATH.
     - name: Install Claude skills
       ansible.builtin.command:
         cmd: "skills add {{ item.repo }} --global --yes"
         creates: "{{ ansible_facts['env']['HOME'] }}/.claude/skills/{{ item.name }}"
       loop:
-        - { repo: petergyang/no-ai-slop, name: no-ai-slop }
-        - { repo: hardikpandya/stop-slop, name: stop-slop }
         - { repo: cloudflare/security-audit-skill, name: security-audit }
+      become: false
+      when: not is_ci
+      tags: [packages, claude]
+
+    # no-ai-slop and stop-slop auto-loaded on ordinary editing requests, though
+    # the writing-style skill already folds in no-ai-slop and several of
+    # stop-slop's rules fight Ben's voice. Dropping them from the list above
+    # wouldn't uninstall them, so remove them wherever they're still linked.
+    - name: Remove retired Claude skills
+      ansible.builtin.command:
+        cmd: "skills remove {{ item }} --global --yes"
+        removes: "{{ ansible_facts['env']['HOME'] }}/.claude/skills/{{ item }}"
+      loop: [no-ai-slop, stop-slop]
       become: false
       when: not is_ci
       tags: [packages, claude]

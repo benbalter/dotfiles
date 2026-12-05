@@ -68,6 +68,32 @@ bash_decision() {
 	[ "$status" -eq 1 ]
 }
 
+@test "voice-check fails on -- and a spaced hyphen, but not in code" {
+	need_vale
+	printf 'Ship it -- then rest.\n' >"$DIR/dd.md"
+	run "$VOICE_CHECK" "$DIR/dd.md"
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"double hyphen"* ]]
+	printf 'The tool works - mostly.\n' >"$DIR/sp.md"
+	run "$VOICE_CHECK" "$DIR/sp.md"
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"spaced hyphen"* ]]
+	printf 'Run `ls -- -a` or quote `a \342\200\224 b`.\n\n- a list\n  - nested\n\n```sh\nfoo -- bar \342\200\224 baz\n```\n' >"$DIR/code.md"
+	run "$VOICE_CHECK" "$DIR/code.md"
+	[[ "$output" != *"Hard Rule 1"* ]]
+}
+
+@test "voice-check fails, not passes, when Vale itself breaks" {
+	command -v vale >/dev/null || skip "vale not installed"
+	mkdir -p "$DIR/repo/styles"
+	git -C "$DIR/repo" init -q
+	printf 'StylesPath = styles\n\n[*.md]\nBasedOnStyles = NoSuchStyle\n' >"$DIR/repo/.vale.ini"
+	cp "$DIR/clean.md" "$DIR/repo/"
+	run "$VOICE_CHECK" "$DIR/repo/clean.md"
+	[ "$status" -eq 1 ]
+	[[ "$output" == *"vale failed"* ]]
+}
+
 @test "voice-check exits 2 without a config" {
 	command -v vale >/dev/null || skip "vale not installed"
 	HOME="$DIR" run "$VOICE_CHECK" "$DIR/clean.md"
@@ -114,6 +140,35 @@ bash_decision() {
 	[ -z "$(bash_decision 'glab mr create --description-file clean.md')" ]
 }
 
+@test "guard-bash covers release notes, merge bodies, and gh api bodies" {
+	[ "$(bash_decision 'gh release create v1 --notes "hi"')" = deny ]
+	[ "$(bash_decision 'gh pr merge 1 --squash --body "hi"')" = deny ]
+	[ "$(bash_decision 'gh api repos/o/r/issues/1/comments -f body="hi"')" = deny ]
+	[ "$(bash_decision 'gh api repos/o/r/issues/1/comments -F body=@-')" = deny ]
+	[ -z "$(bash_decision 'gh api repos/o/r/issues/1/comments -f title=x')" ]
+	[ -z "$(bash_decision 'gh pr merge 1 --squash --delete-branch')" ]
+	[ -z "$(bash_decision 'gh release create v1 --generate-notes')" ]
+}
+
+@test "guard-bash runs voice-check on release, merge, and gh api body files" {
+	need_vale
+	[ -z "$(bash_decision 'gh release create v1 --notes-file clean.md')" ]
+	[ "$(bash_decision 'gh release create v1 --notes-file dash.md')" = deny ]
+	[ -z "$(bash_decision 'gh pr merge 1 --body-file clean.md')" ]
+	[ -z "$(bash_decision 'gh api repos/o/r/issues/1/comments -F body=@clean.md')" ]
+	[ "$(bash_decision 'gh api repos/o/r/issues/1/comments -F body=@dash.md')" = deny ]
+}
+
+@test "guard-bash denies shell redirection into Markdown" {
+	[ "$(bash_decision "cat > notes.md <<'EOF'")" = deny ]
+	[ "$(bash_decision 'echo hi >> docs/README.md')" = deny ]
+	[ "$(bash_decision 'printf x | tee -a "post.mdx"')" = deny ]
+	[ -z "$(bash_decision 'cat notes.md')" ]
+	[ -z "$(bash_decision 'echo hi > out.txt')" ]
+	[ -z "$(bash_decision 'vale notes.md 2>/dev/null')" ]
+	[ -z "$(bash_decision 'diff a.md b.md > /dev/null')" ]
+}
+
 @test "require-voice denies an MCP comment that fails" {
 	need_vale
 	out=$(jq -n --rawfile b "$DIR/dash.md" '{tool_input: {body: $b}}' | "$REQUIRE_VOICE")
@@ -125,6 +180,8 @@ bash_decision() {
 @test "voice-on-write blocks Markdown that fails and skips other files" {
 	need_vale
 	out=$(jq -n --rawfile b "$DIR/dash.md" --arg f "$DIR/x.md" '{tool_input: {file_path: $f, content: $b}}' | "$VOICE_ON_WRITE")
+	[ "$(printf '%s' "$out" | jq -r .decision)" = block ]
+	out=$(jq -n --rawfile b "$DIR/dash.md" --arg f "$DIR/x.mdx" '{tool_input: {file_path: $f, content: $b}}' | "$VOICE_ON_WRITE")
 	[ "$(printf '%s' "$out" | jq -r .decision)" = block ]
 	out=$(jq -n --rawfile b "$DIR/dash.md" --arg f "$DIR/x.py" '{tool_input: {file_path: $f, new_string: $b}}' | "$VOICE_ON_WRITE")
 	[ -z "$out" ]

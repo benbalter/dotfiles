@@ -64,11 +64,27 @@ config=$(config_for "$dir")
 
 status=0
 # Vale exits 1 on errors; the JSON carries everything we need either way.
-vale --config "$config" --minAlertLevel=suggestion --output=JSON "$@" >"$tmp/out.json" 2>"$tmp/err" || true
-if ! jq -e 'type == "object"' "$tmp/out.json" >/dev/null 2>&1; then
-	echo "voice-check: vale failed:" >&2
-	cat "$tmp/err" "$tmp/out.json" >&2
-	exit 2
+lint() {
+	vale --config "$config" --minAlertLevel=suggestion --output=JSON "$@" >"$tmp/out.json" 2>"$tmp/err" || true
+	jq -e 'type == "object"' "$tmp/out.json" >/dev/null 2>&1
+}
+if ! lint "$@"; then
+	# Synced styles are gitignored, so a fresh clone, or a config whose pinned
+	# packages changed, has none until someone runs vale sync. Sync once and
+	# retry rather than skipping the check.
+	if grep -q 'StylesPath' "$tmp/out.json" "$tmp/err" 2>/dev/null; then
+		styles=$(sed -n 's/^StylesPath[[:space:]]*=[[:space:]]*//p' "$config" | head -n 1)
+		case $styles in /*) ;; *) styles="$(dirname "$config")/$styles" ;; esac
+		mkdir -p "$styles" && vale --config "$config" sync >/dev/null 2>&1 || true
+	fi
+	# Vale is installed and the config exists, so a failure here is a broken
+	# setup, not a machine without Vale. Exit 2 would make every hook pass
+	# silently, which is how an unsynced config went unnoticed; fail instead.
+	if ! lint "$@"; then
+		echo "voice-check: vale failed with $config:" >&2
+		cat "$tmp/err" "$tmp/out.json" >&2
+		exit 1
+	fi
 fi
 
 # proselint.CurlyQuotes is skipped: the blog wants curly quotes, but chat,
@@ -85,8 +101,23 @@ suggestions=$(alerts suggestion)
 
 # The em dash is Hard Rule 1 ("never output it"), but AIPatterns.EmDash is
 # only a warning, so it gets a hard check that fails like an error, and the
-# Vale warning is dropped so it isn't listed twice.
-dashes=$(grep -Hn '—' "$@" 2>/dev/null | awk -F: '{n = split($1, p, "/"); print p[n] ":" $2 " em dash (Hard Rule 1): use a comma, colon, parentheses, or two sentences"}' || true)
+# Vale warning is dropped so it isn't listed twice. The guide bans "--" and a
+# spaced " - " standing in for a dash too, which Vale doesn't look for. Code
+# is skipped, like Vale does: a doc quoting the character in backticks, or a
+# command's "--flag", isn't prose.
+dashes=$(awk '
+	FNR == 1 { fence = 0; n = split(FILENAME, p, "/"); name = p[n] }
+	/^[[:space:]]*(```|~~~)/ { fence = !fence; next }
+	fence { next }
+	{
+		line = $0
+		gsub(/`[^`]*`/, "", line)
+		msg = ""
+		if (index(line, "—")) msg = "em dash"
+		else if (line ~ /[^[:space:]-] -- [^[:space:]-]/) msg = "double hyphen used as a dash"
+		else if (line ~ /[^[:space:]-] - [^[:space:]-]/) msg = "spaced hyphen used as a dash"
+		if (msg != "") print name ":" FNR " " msg " (Hard Rule 1): use a comma, colon, parentheses, or two sentences"
+	}' "$@" 2>/dev/null || true)
 warnings=$(printf '%s\n' "$warnings" | grep -v 'AIPatterns.EmDash:' || true)
 
 count() { [ -n "$1" ] && printf '%s\n' "$1" | wc -l | tr -d ' ' || echo 0; }

@@ -24,7 +24,11 @@ cwd=$(printf '%s' "$input" | jq -r '.cwd // empty')
 # parse and opened a bypass. A message line that starts with a forbidden
 # command gets denied; reword it.
 matches() {
-	printf '%s\n' "$cmd" | grep -Eq "$@"
+	# A heredoc, not a pipe: under pipefail, grep -q exiting on an early match
+	# can SIGPIPE the printf and turn a match into a miss (SC2337).
+	grep -Eq "$@" <<EOF
+$cmd
+EOF
 }
 
 deny() {
@@ -114,19 +118,22 @@ if matches "${start}pbcopy([[:space:]]|$|[;&|)])" ||
 	matches "generalPasteboard"; then
 	deny "Copy drafts with paste-draft FILE.md (or --linkedin), which runs voice-check first and copies rich text. For non-prose (a command, URL, or code), use paste-draft --raw FILE."
 fi
-if matches "${start}(gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment|review)|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note))([[:space:]]|$)"; then
+# gh pr merge --body and gh release --notes publish prose too, and slipped
+# past this check until they were listed.
+if matches "${start}(gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment|review|merge)|gh[[:space:]]+release[[:space:]]+(create|edit)|glab[[:space:]]+(mr|issue)[[:space:]]+(create|update|note))([[:space:]]|$)"; then
 	# The body has to come from a file the hook can read: --body-file,
-	# -F, --description-file, or "$(cat FILE)" for glab notes, which only take -m.
-	bodyfile=$(printf '%s\n' "$cmd" | sed -nE "s/.*(--body-file|--description-file|-F)[= ]+[\"']?([^-[:space:]\"'][^[:space:]\"']*).*/\2/p" | head -n 1)
+	# --notes-file, -F, --description-file, or "$(cat FILE)" for glab notes,
+	# which only take -m.
+	bodyfile=$(printf '%s\n' "$cmd" | sed -nE "s/.*(--body-file|--notes-file|--description-file|-F)[= ]+[\"']?([^-[:space:]\"'][^[:space:]\"']*).*/\2/p" | head -n 1)
 	[ -n "$bodyfile" ] || bodyfile=$(printf '%s\n' "$cmd" | sed -nE "s/.*(-m|--message|-b|--body|-d|--description)[= ]+[\"']?\\\$\((cat[[:space:]]+|<[[:space:]]*)[\"']?([^[:space:]\"')]+).*/\3/p" | head -n 1)
 	# Inline body flags differ per CLI: gh's -d is --draft and -m --milestone.
 	if matches "${start}gh[[:space:]]"; then
-		inline='-b|--body|--body-file|-F'
+		inline='-b|--body|--body-file|-F|-n|--notes|--notes-file'
 	else
 		inline='-m|--message|-d|--description|--description-file'
 	fi
 	if [ -z "$bodyfile" ] && matches -E -e "[[:space:]](${inline})([= ]|$)"; then
-		deny "Write the body to a .md file and pass it with --body-file (gh), --description-file (glab mr create/update), or -m \"\$(cat FILE)\" (glab notes), so voice-check can read it. Inline and stdin bodies skip the voice check."
+		deny "Write the body to a .md file and pass it with --body-file (gh), --notes-file (gh release), --description-file (glab mr create/update), or -m \"\$(cat FILE)\" (glab notes), so voice-check can read it. Inline and stdin bodies skip the voice check."
 	fi
 	case $bodyfile in
 		'' | /*) ;;
@@ -145,4 +152,29 @@ if matches "${start}(gh[[:space:]]+(pr|issue)[[:space:]]+(create|edit|comment|re
 $report"
 		fi
 	fi
+fi
+# gh api posts comments and reviews with a body field (-f body=..., -F
+# body=...), which skipped every check above. Only a file (-F body=@FILE) can
+# be read, so an inline body is denied and a file body is checked.
+if matches "${start}gh[[:space:]]+api[[:space:]]" && matches -E -e "[[:space:]](-f|-F|--field|--raw-field)[= ]+[\"']?body="; then
+	apifile=$(printf '%s\n' "$cmd" | sed -nE "s/.*(-F|--field)[= ]+[\"']?body=@([^[:space:]\"']+).*/\2/p" | head -n 1)
+	[ -n "$apifile" ] && [ "$apifile" != - ] ||
+		deny "Write the body to a .md file and pass it with gh api -F body=@FILE.md, so voice-check can read it. Inline and stdin bodies skip the voice check."
+	case $apifile in /*) ;; *) apifile="$cwd/$apifile" ;; esac
+	if [ -x "$voice_check" ]; then
+		[ -f "$apifile" ] || deny "Couldn't find the body file $apifile to run voice-check on. Write it first."
+		need_style
+		rc=0
+		report=$(cd "$cwd" && "$voice_check" "$apifile" 2>&1) || rc=$?
+		[ "$rc" -ne 1 ] || deny "voice-check failed on the body; fix these and rerun:
+$report"
+	fi
+fi
+# Markdown written through the shell (a heredoc, tee) skipped voice-on-write,
+# which only sees the Write and Edit tools; a whole guide edit went out that
+# way unchecked. Python or sed -i can still get through, so this catches the
+# common path, not every path.
+md_target='["'"'"']?[^[:space:]"'"'"';&|<>()]+\.(md|mdx|markdown)["'"'"']?([[:space:];&|)]|$)'
+if matches -E -e "(^|[^0-9&>])>>?[[:space:]]*${md_target}" || matches -E -e "${start}tee([[:space:]]+-[a-z]+)*[[:space:]]+${md_target}"; then
+	deny "Write Markdown with the Write or Edit tool, not shell redirection or tee, so voice-on-write checks it. For generated Markdown, write it elsewhere and move it into place."
 fi
