@@ -71,8 +71,10 @@ lint() {
 if ! lint "$@"; then
 	# Synced styles are gitignored, so a fresh clone, or a config whose pinned
 	# packages changed, has none until someone runs vale sync. Sync once and
-	# retry rather than skipping the check.
-	if grep -q 'StylesPath' "$tmp/out.json" "$tmp/err" 2>/dev/null; then
+	# retry rather than skipping the check, but only for the skill's own
+	# config: a cloned repo's .vale.ini picks what to download and where
+	# StylesPath writes it, so that one fails below with the fix to run.
+	if [ "$config" = "$default_config" ] && grep -q 'StylesPath' "$tmp/out.json" "$tmp/err" 2>/dev/null; then
 		styles=$(sed -n 's/^StylesPath[[:space:]]*=[[:space:]]*//p' "$config" | head -n 1)
 		case $styles in /*) ;; *) styles="$(dirname "$config")/$styles" ;; esac
 		mkdir -p "$styles" && vale --config "$config" sync >/dev/null 2>&1 || true
@@ -81,7 +83,7 @@ if ! lint "$@"; then
 	# setup, not a machine without Vale. Exit 2 would make every hook pass
 	# silently, which is how an unsynced config went unnoticed; fail instead.
 	if ! lint "$@"; then
-		echo "voice-check: vale failed with $config:" >&2
+		echo "voice-check: vale failed with $config. If its styles aren't synced, check the config's Packages and run: vale --config $config sync" >&2
 		cat "$tmp/err" "$tmp/out.json" >&2
 		exit 1
 	fi
