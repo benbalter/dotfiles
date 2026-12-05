@@ -40,12 +40,12 @@ for repo in "$@"; do
 			installed=$((installed + 1))
 		elif cmp -s "$src" "$dest"; then
 			:
-		elif case $rel in hooks/*) true ;; *) false ;; esac &&
+		elif [ "${rel#hooks/}" != "$rel" ] &&
 			grep -qE 'gitleaks (git --pre-commit|stdin)' "$dest"; then
 			cp -p "$src" "$dest"
 			echo "  refreshed  $repo: $rel"
 			refreshed=$((refreshed + 1))
-		elif case $rel in hooks/*) true ;; *) false ;; esac; then
+		elif [ "${rel#hooks/}" != "$rel" ]; then
 			echo "  skipped    $repo: has its own ${rel#hooks/} hook"
 			foreign=$((foreign + 1))
 		fi
