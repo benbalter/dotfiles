@@ -285,3 +285,86 @@ loaded() {
 	out=$(jq -n --rawfile b "$DIR/clean.md" --arg t "$DIR/t/s.jsonl" '{tool_input: {body: $b}, transcript_path: $t}' | HOME="$DIR/home" "$REQUIRE_VOICE")
 	[ -z "$out" ]
 }
+
+# stub_vale: a fake vale on PATH that logs each call and lints clean, with
+# HOME pointed at a temp skill config. Its sync fails when $DIR/sync-fails
+# exists, and otherwise syncs each package except one named in $DIR/drop:
+# styles a and c as folders, config package b under .vale-config.
+stub_vale() {
+	mkdir -p "$DIR/bin" "$DIR/home/.claude/skills/writing-style"
+	styles="$DIR/home/.claude/skills/writing-style/styles"
+	cat >"$DIR/bin/vale" <<STUB
+#!/bin/sh
+echo "\$*" >>"$DIR/vale.log"
+case "\$*" in
+*sync)
+	[ -e "$DIR/sync-fails" ] && exit 1
+	drop=\$(cat "$DIR/drop" 2>/dev/null)
+	mkdir -p "$styles/.vale-config"
+	for p in a c; do [ "\$p" = "\$drop" ] || mkdir -p "$styles/\$p"; done
+	[ "b" = "\$drop" ] || touch "$styles/.vale-config/2-b.ini"
+	;;
+*) echo '{}' ;;
+esac
+STUB
+	chmod +x "$DIR/bin/vale"
+	printf 'StylesPath = styles\nPackages = a.zip, \\\n  b.zip\n[*.md]\nBasedOnStyles = Vale\n' \
+		>"$DIR/home/.claude/skills/writing-style/.vale.ini"
+	export HOME="$DIR/home" PATH="$DIR/bin:$PATH"
+}
+
+@test "voice-check syncs the skill's packages once, then not again" {
+	stub_vale
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	[ "$(grep -c 'sync$' "$DIR/vale.log")" -eq 1 ]
+}
+
+@test "voice-check resyncs when the skill's Packages change" {
+	stub_vale
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	sed -i.bak 's/b.zip/c.zip/' "$HOME/.claude/skills/writing-style/.vale.ini"
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	[ "$(grep -c 'sync$' "$DIR/vale.log")" -eq 2 ]
+}
+
+@test "voice-check warns, still lints, and waits an hour after a failed sync" {
+	stub_vale
+	touch "$DIR/sync-fails"
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"aren't fully synced"* ]]
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[[ "$output" == *"aren't fully synced"* ]]
+	# The second run waits out the hour instead of syncing again.
+	[ "$(grep -c 'sync$' "$DIR/vale.log")" -eq 1 ]
+	touch -t 200001010000 "$HOME/.claude/skills/writing-style/styles/.voice-check-sync-failed"
+	rm "$DIR/sync-fails"
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[[ "$output" != *"aren't fully synced"* ]]
+	[ "$(grep -c 'sync$' "$DIR/vale.log")" -eq 2 ]
+}
+
+@test "voice-check says so when harper-cli is missing" {
+	stub_vale
+	ln -s "$(command -v jq)" "$DIR/bin/jq"
+	PATH="$DIR/bin:/usr/bin:/bin" run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"grammar wasn't checked"* ]]
+}
+
+@test "voice-check resyncs when a package never landed" {
+	stub_vale
+	echo b >"$DIR/drop"
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"aren't fully synced"* ]]
+	rm "$DIR/drop" "$HOME/.claude/skills/writing-style/styles/.voice-check-sync-failed"
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[[ "$output" != *"aren't fully synced"* ]]
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$(grep -c 'sync$' "$DIR/vale.log")" -eq 2 ]
+}

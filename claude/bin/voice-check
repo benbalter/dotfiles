@@ -62,6 +62,48 @@ config=$(config_for "$dir")
 	exit 2
 }
 
+# Synced styles are gitignored, and nothing fails when a package is missing:
+# Vale lints with whatever it finds. A config package (BenBalterConfig) that
+# never synced left write-good.So blocking drafts unnoticed: script/update's
+# nightly sync had timed out on a download, and only its log said so. For
+# the skill's own
+# config, sync whenever its Packages differ from the last sync this script
+# recorded, or any package is missing: a style lands in StylesPath/NAME, a
+# config package in StylesPath/.vale-config/N-NAME.ini. A cloned repo's
+# .vale.ini picks what to download and where StylesPath writes it, so that
+# one is left to its own setup.
+if [ "$config" = "$default_config" ]; then
+	styles=$(sed -n 's/^StylesPath[[:space:]]*=[[:space:]]*//p' "$config" | head -n 1)
+	case $styles in /*) ;; *) styles="$(dirname "$config")/$styles" ;; esac
+	want=$(awk '/^Packages/ { p = 1 } p { print; if ($0 !~ /\\$/) exit }' "$config")
+	stamp="$styles/.voice-check-synced"
+	# missing: the first package in Packages with nothing synced, if any.
+	missing() {
+		for pkg in $(printf '%s\n' "$want" | sed 's/^Packages[[:space:]]*=//; s/[,\\]/ /g'); do
+			name=$(basename "$pkg" .zip)
+			[ -d "$styles/$name" ] && continue
+			ls "$styles/.vale-config/"*"-$name.ini" >/dev/null 2>&1 && continue
+			echo "$name"
+			return
+		done
+	}
+	# A failed sync waits an hour before the next try, so a Mac whose network
+	# blocks the download (a work Mac's proxy) doesn't pay for it on every run.
+	failed="$styles/.voice-check-sync-failed"
+	if [ "$(cat "$stamp" 2>/dev/null)" != "$want" ] || [ -n "$(missing)" ]; then
+		if [ -n "$(find "$failed" -mmin -60 2>/dev/null)" ]; then
+			:
+		elif mkdir -p "$styles" && vale --config "$config" sync >/dev/null 2>&1 && [ -z "$(missing)" ]; then
+			printf '%s\n' "$want" >"$stamp"
+			rm -f "$failed"
+		else
+			touch "$failed"
+		fi
+		[ -f "$stamp" ] && [ "$(cat "$stamp")" = "$want" ] && [ -z "$(missing)" ] ||
+			echo "voice-check: the writing-style packages aren't fully synced, so some rules may be missing. Run: vale --config $config sync" >&2
+	fi
+fi
+
 status=0
 # Vale exits 1 on errors; the JSON carries everything we need either way.
 lint() {
@@ -69,24 +111,9 @@ lint() {
 	jq -e 'type == "object"' "$tmp/out.json" >/dev/null 2>&1
 }
 if ! lint "$@"; then
-	# Synced styles are gitignored, so a fresh clone, or a config whose pinned
-	# packages changed, has none until someone runs vale sync. Sync once and
-	# retry rather than skipping the check, but only for the skill's own
-	# config: a cloned repo's .vale.ini picks what to download and where
-	# StylesPath writes it, so that one fails below with the fix to run.
-	if [ "$config" = "$default_config" ] && grep -q 'StylesPath' "$tmp/out.json" "$tmp/err" 2>/dev/null; then
-		styles=$(sed -n 's/^StylesPath[[:space:]]*=[[:space:]]*//p' "$config" | head -n 1)
-		case $styles in /*) ;; *) styles="$(dirname "$config")/$styles" ;; esac
-		mkdir -p "$styles" && vale --config "$config" sync >/dev/null 2>&1 || true
-	fi
-	# Vale is installed and the config exists, so a failure here is a broken
-	# setup, not a machine without Vale. Exit 2 would make every hook pass
-	# silently, which is how an unsynced config went unnoticed; fail instead.
-	if ! lint "$@"; then
-		echo "voice-check: vale failed with $config. If its styles aren't synced, check the config's Packages and run: vale --config $config sync" >&2
-		cat "$tmp/err" "$tmp/out.json" >&2
-		exit 1
-	fi
+	echo "voice-check: vale failed with $config. If its styles aren't synced, check the config's Packages and run: vale --config $config sync" >&2
+	cat "$tmp/err" "$tmp/out.json" >&2
+	exit 1
 fi
 
 # proselint.CurlyQuotes is skipped: the blog wants curly quotes, but chat,
@@ -101,11 +128,12 @@ errors=$(alerts error)
 warnings=$(alerts warning)
 suggestions=$(alerts suggestion)
 
-# The em dash is Hard Rule 1 ("never output it"), but AIPatterns.EmDash is
-# only a warning, so it gets a hard check that fails like an error, and the
-# Vale warning is dropped so it isn't listed twice. The guide bans "--" and a
-# spaced " - " standing in for a dash too, which Vale doesn't look for. Code
-# is skipped, like Vale does: a doc quoting the character in backticks, or a
+# The em dash is Hard Rule 1 ("never output it"), and the guide bans "--"
+# and a spaced " - " standing in for one too. Vale flags those only as
+# warnings (AIPatterns.EmDash, and BenBalter.DashStandIns from vale-styles
+# releases after v0.0.12), so this hard check fails on them like an error,
+# and the Vale warnings are dropped so a dash isn't listed twice. Code is
+# skipped, like Vale does: a doc quoting the character in backticks, or a
 # command's "--flag", isn't prose.
 dashes=$(awk '
 	FNR == 1 { fence = 0; n = split(FILENAME, p, "/"); name = p[n] }
@@ -120,7 +148,7 @@ dashes=$(awk '
 		else if (line ~ /[^[:space:]-] - [^[:space:]-]/) msg = "spaced hyphen used as a dash"
 		if (msg != "") print name ":" FNR " " msg " (Hard Rule 1): use a comma, colon, parentheses, or two sentences"
 	}' "$@" 2>/dev/null || true)
-warnings=$(printf '%s\n' "$warnings" | grep -v 'AIPatterns.EmDash:' || true)
+warnings=$(printf '%s\n' "$warnings" | grep -v -e 'AIPatterns.EmDash:' -e 'BenBalter.DashStandIns:' || true)
 
 count() { [ -n "$1" ] && printf '%s\n' "$1" | wc -l | tr -d ' ' || echo 0; }
 ne=$(($(count "$errors") + $(count "$dashes")))
@@ -131,15 +159,44 @@ for block in "$dashes" "$errors"; do
 	[ -n "$block" ] && printf '%s\n' "$block"
 done
 # Harper catches the damage editing leaves behind ("the the", "a easier",
-# "it's owner"), which Vale doesn't look for. Review-only: on Ben's notes its
-# hits were false positives (acronyms like "an RM", status names like
-# "to To Do"), so it never fails the check. Spelling is off because every
-# acronym and product name trips it. Skipped when harper-cli isn't installed.
+# "it's owner") and its long tail of wrong phrases ("further adieu", "often
+# times", "very unique"), which Vale doesn't look for. Review-only, so it never
+# fails the check. Every lint runs except the ones below, which fired on Ben's
+# blog posts or a sample of technical docs with hits that were mostly false
+# positives or his deliberate voice: long sentences, title case, legal citations and code
+# read as prose, "the why, not the how". Spelling is off because every acronym
+# and product name trips it. To recalibrate, run harper-cli lint over the
+# posts with this list as a comma-separated --ignore, and read every hit
+# before dropping a lint from it. Without harper-cli it says so and skips.
+harper_ignore="\
+	AmazonNames AsFarAsIKnow AsHow AvoidCurses CapitalizePersonalPronouns \
+	CommaFixes CompoundNouns CondenseAllThe Dashes DayOneNames \
+	DiscourseMarkers DisjointPrefixes EllipsisLength EnvironmentVariable \
+	Everyone ExpandArgument ExpandConfiguration ExpandControl \
+	ExpandDependencies ExpandDirectory ExpandGovt ExpandMemoryShorthands \
+	ExpandMinimum ExpandParameter ExpandStandardInputAndOutput \
+	ExpandTimeShorthands ExpandWith FillerWords FindOut ForTheNthTime Gonna \
+	GoogleNames HowTo HyphenateNumberDay ImplementIn InflectedVerbAfterTo \
+	InMyHumbleOpinion InRealLife LitotesDirectPositive LongSentences \
+	MakeupCompoundNoun MassNouns MergeWords MissingDeterminer \
+	MissingPreposition ModalBeAdjective MultipleSequentialPronouns \
+	NoFrenchSpaces NounVerbConfusion NumericRangeEnDash OkToOkay \
+	OrthographicConsistency OutOfDate OutOfOutsideTheBox OxfordComma \
+	PassedPast PhrasalVerbAsCompoundNoun PluralSubjectSeems PossessiveYour \
+	PostItNoteHyphen PronounInflectionBe PronounVerbAgreement \
+	QuantifierNeedsOf QuantifierNumeralConflict \
+	RedundantProgressiveComparative Regionalisms RegularIrregulars RoadMap \
+	SentenceCapitalization SomewhatSomething Spaces SpellCheck SplitWords \
+	ThatThan TheHowWhy Therein ThereIsAgreement ToDoHyphen ToTwoToo \
+	TransposedSpace UnclosedQuotes UpdatePlaceNames UseEllipsisCharacter \
+	UseTitleCase ViciousCircle WellBeing WillNonLemma WrongNegative"
 grammar=
 if command -v harper-cli >/dev/null; then
 	grammar=$(harper-cli lint --format compact --no-color \
-		--only AnA,ItsPossessive,ItsContraction,TheirToThere,ThereToTheir,TheirToTheyre,TheyreToTheir,WereWhere,MissingTo \
+		--ignore "$(printf '%s' "$harper_ignore" | tr -s ' \t' ',' | sed 's/^,//')" \
 		"$@" 2>/dev/null | sed -E 's#^([^:]*/)?([^/:]+):([0-9]+):([0-9]+): [^:]+::([A-Za-z]+): #\2:\3:\4 Harper.\5: #' || true)
+else
+	echo "voice-check: harper-cli isn't installed, so grammar wasn't checked." >&2
 fi
 ng=$(count "$grammar")
 
