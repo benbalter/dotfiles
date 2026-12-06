@@ -267,6 +267,11 @@ if [ -d "$WRITING_STYLE/.git" ]; then
 elif command -v gh >/dev/null && gh auth status >/dev/null 2>&1; then
 	echo "==> Cloning the writing-style skill..."
 	step gh repo clone benbalter/writing-style "$WRITING_STYLE"
+else
+	# Without the skill, voice-check has no config and every voice gate passes,
+	# so say why rather than skipping quietly (a work Mac's gh may be signed in
+	# to nothing yet).
+	echo "==> Skipping the writing-style skill: gh isn't signed in. Run gh auth login (personal account), then up." >&2
 fi
 if [ -d "$WRITING_STYLE" ] && [ ! -e "$HOME/.claude/skills/writing-style" ]; then
 	mkdir -p "$HOME/.claude/skills"
