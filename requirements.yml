@@ -6,4 +6,4 @@ collections:
   - name: geerlingguy.mac
     version: "5.1.0"
   - name: community.general
-    version: "14.0.1"
+    version: "14.1.0"
