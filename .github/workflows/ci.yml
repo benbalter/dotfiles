@@ -46,7 +46,7 @@ jobs:
       - name: uv
         # setup-uv publishes only full version tags (no floating v10), so
         # this names a release; Renovate keeps it current.
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.1
         with:
           enable-cache: true
           cache-dependency-glob: requirements.txt
@@ -190,7 +190,7 @@ jobs:
 
       # uv's download cache; see the test job.
       - name: uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.1
         with:
           enable-cache: true
           cache-dependency-glob: requirements.txt
