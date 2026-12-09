@@ -8,7 +8,7 @@ description: How to hand Ben text he'll paste somewhere else (email, text messag
 Load the `writing-style` skill too when the draft is in my voice.
 
 - Write the draft to a scratch `.md` file and copy it with `paste-draft FILE.md` (macOS), which runs `voice-check` first and refuses to copy on an error or em dash. The terminal's quote bar comes along when I copy a draft, so do this whenever you show one, and again after every revision. Links in the Markdown paste as hyperlinks. `guard-bash` denies `pbcopy` and `NSPasteboard`, so there's no other way to the clipboard; `paste-draft --raw` is for non-prose (a command, URL, or code).
-- LinkedIn collapses the blank lines in pasted plain text, so copy a LinkedIn draft with `paste-draft --linkedin`, which spaces paragraphs with `<p><br></p>`.
+- LinkedIn collapses the blank lines in pasted plain text, so copy a LinkedIn draft with `paste-draft --linkedin`, which spaces paragraphs with `<p><br></p>`. Google Chat drops paragraph spacing on a rich paste, so copy a Chat draft with `paste-draft --gchat`, which joins paragraphs with `<br><br>`.
 - `voice-check` passing isn't the self-check. Vale catches banned words and some shapes, but you have to catch most structural tells yourself: rule-of-three rhythm, colon setups, "X, not Y" contrasts, and same-shape paragraphs. Run the full self-check from `writing-style` on every draft.
 - End every draft you show me with a receipt, one line per item, so I can see the check ran:
   - `voice-check:` the counts `paste-draft` printed, and each warning, suggestion, and Harper grammar hit with what you did (fixed, kept and why, or false positive).

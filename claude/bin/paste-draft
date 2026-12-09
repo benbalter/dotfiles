@@ -3,13 +3,14 @@
 # voice-check. This is the only way drafts reach the clipboard: guard-bash
 # denies pbcopy and NSPasteboard, so the check can't be skipped by forgetting.
 #
-# Usage: paste-draft [--linkedin] DRAFT.md
+# Usage: paste-draft [--linkedin|--gchat] DRAFT.md
 #        paste-draft --raw FILE      (non-prose: a command, URL, or code; no check)
 #
 # Markdown becomes HTML through markdown-it-py, so links paste as hyperlinks in Google
 # Chat, Gmail, and Docs; the plain-text flavor is the Markdown source with
 # links as "text (url)". --linkedin spaces paragraphs with <p><br></p>,
-# because LinkedIn collapses blank lines.
+# because LinkedIn collapses blank lines. --gchat joins paragraphs with
+# <br><br>, because Google Chat drops paragraph margins on paste.
 
 set -eu
 # shellcheck disable=SC3040
@@ -20,12 +21,15 @@ case ${1:-} in
 	--linkedin)
 		mode=linkedin; shift
 		;;
+	--gchat)
+		mode=gchat; shift
+		;;
 	--raw)
 		mode=raw; shift
 		;;
 esac
 [ $# -eq 1 ] && [ -f "$1" ] || {
-	echo "usage: paste-draft [--linkedin|--raw] FILE" >&2
+	echo "usage: paste-draft [--linkedin|--gchat|--raw] FILE" >&2
 	exit 2
 }
 draft=$1
@@ -69,6 +73,10 @@ text = open(src, encoding="utf-8").read()
 html = MarkdownIt("commonmark").enable(["table", "strikethrough"]).render(text)
 if mode == "linkedin":
     html = html.replace("</p>", "</p><p><br></p>")
+elif mode == "gchat":
+    html = re.sub(r"<p>(.*?)</p>\n?", r"\1<br><br>", html, flags=re.S)
+    html = re.sub(r"(</[uo]l>)\n?", r"\1<br>", html)
+    html = re.sub(r"(<br>)+$", "", html.rstrip())
 open(f"{out}/draft.html", "w", encoding="utf-8").write(html)
 plain = re.sub(r"\[([^\]]+)\]\((\S+?)\)", r"\1 (\2)", text)
 plain = re.sub(r"(\*\*|__)(.+?)\1", r"\2", plain)
