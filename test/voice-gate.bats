@@ -83,6 +83,22 @@ bash_decision() {
 	[[ "$output" != *"Hard Rule 1"* ]]
 }
 
+@test "voice-check adds VOICE_CHECK_EXTRA_CONFIG's alerts, scoped by repo for stdin" {
+	need_vale
+	mkdir -p "$DIR/extra/Extra" "$DIR/myrepo"
+	printf 'extends: existence\nmessage: "extra hit"\nlevel: warning\ntokens:\n  - Tuesday\n' >"$DIR/extra/Extra/Day.yml"
+	printf 'StylesPath = .\n[*.md]\nBasedOnStyles = Extra\n[**/myrepo/*.md]\nExtra.Day = NO\n' >"$DIR/extra/.vale.ini"
+	export VOICE_CHECK_EXTRA_CONFIG="$DIR/extra/.vale.ini"
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"Extra.Day: extra hit"* ]]
+	# A stdin copy lands in a folder named after the caller's repo.
+	git -C "$DIR/myrepo" init -q
+	run sh -c 'cd "$1" && "$2" --ext .md <"$3"' _ "$DIR/myrepo" "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	[[ "$output" != *"Extra.Day"* ]]
+}
+
 @test "voice-check fails, not passes, when Vale itself breaks" {
 	command -v vale >/dev/null || skip "vale not installed"
 	mkdir -p "$DIR/repo/styles"

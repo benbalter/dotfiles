@@ -50,8 +50,12 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 if [ $# -eq 0 ]; then
-	cat >"$tmp/stdin$ext"
-	set -- "$tmp/stdin$ext"
+	# The temp copy sits in a folder named after the repo it came from, so a
+	# config can scope rules by repo with a glob like [**/notes/*.md].
+	repo=$(basename "$(git rev-parse --show-toplevel 2>/dev/null || echo stdin)")
+	mkdir -p "$tmp/$repo"
+	cat >"$tmp/$repo/stdin$ext"
+	set -- "$tmp/$repo/stdin$ext"
 	dir=$PWD
 else
 	dir=$(dirname "$1")
@@ -105,10 +109,19 @@ if [ "$config" = "$default_config" ]; then
 fi
 
 status=0
+# VOICE_CHECK_EXTRA_CONFIG names a second .vale.ini whose rules can't live in
+# the public vale-styles (a work Mac's employer-specific rules, say). It's set
+# in the untracked ~/.config/dotfiles/env, and its alerts join the same report.
+extra=${VOICE_CHECK_EXTRA_CONFIG:-}
 # Vale exits 1 on errors; the JSON carries everything we need either way.
 lint() {
 	vale --config "$config" --minAlertLevel=suggestion --output=JSON "$@" >"$tmp/out.json" 2>"$tmp/err" || true
-	jq -e 'type == "object"' "$tmp/out.json" >/dev/null 2>&1
+	jq -e 'type == "object"' "$tmp/out.json" >/dev/null 2>&1 || return 1
+	[ -n "$extra" ] && [ -f "$extra" ] || return 0
+	vale --config "$extra" --minAlertLevel=suggestion --output=JSON "$@" >"$tmp/extra.json" 2>>"$tmp/err" || true
+	jq -e 'type == "object"' "$tmp/extra.json" >/dev/null 2>&1 || return 1
+	jq -s 'reduce (.[] | to_entries[]) as $e ({}; .[$e.key] += $e.value)' \
+		"$tmp/out.json" "$tmp/extra.json" >"$tmp/merged.json" && mv "$tmp/merged.json" "$tmp/out.json"
 }
 if ! lint "$@"; then
 	echo "voice-check: vale failed with $config. If its styles aren't synced, check the config's Packages and run: vale --config $config sync" >&2
