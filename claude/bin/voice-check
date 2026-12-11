@@ -118,8 +118,14 @@ lint() {
 	vale --config "$config" --minAlertLevel=suggestion --output=JSON "$@" >"$tmp/out.json" 2>"$tmp/err" || true
 	jq -e 'type == "object"' "$tmp/out.json" >/dev/null 2>&1 || return 1
 	[ -n "$extra" ] && [ -f "$extra" ] || return 0
-	vale --config "$extra" --minAlertLevel=suggestion --output=JSON "$@" >"$tmp/extra.json" 2>>"$tmp/err" || true
-	jq -e 'type == "object"' "$tmp/extra.json" >/dev/null 2>&1 || return 1
+	vale --config "$extra" --minAlertLevel=suggestion --output=JSON "$@" >"$tmp/extra.json" 2>"$tmp/extra-err" || true
+	# A broken private rule shouldn't block every gate, so warn and keep the
+	# main results, the same way a missing Vale passes.
+	if ! jq -e 'type == "object"' "$tmp/extra.json" >/dev/null 2>&1; then
+		echo "voice-check: skipped $extra, which Vale couldn't load:" >&2
+		cat "$tmp/extra-err" "$tmp/extra.json" >&2
+		return 0
+	fi
 	jq -s 'reduce (.[] | to_entries[]) as $e ({}; .[$e.key] += $e.value)' \
 		"$tmp/out.json" "$tmp/extra.json" >"$tmp/merged.json" && mv "$tmp/merged.json" "$tmp/out.json"
 }

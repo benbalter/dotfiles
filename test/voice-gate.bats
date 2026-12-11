@@ -99,6 +99,17 @@ bash_decision() {
 	[[ "$output" != *"Extra.Day"* ]]
 }
 
+@test "voice-check warns and still passes when the extra config is broken" {
+	need_vale
+	mkdir -p "$DIR/extra/Extra"
+	printf 'extends: existence\ntokens:\n  - \x27it[\x27s]\x27\n' >"$DIR/extra/Extra/Bad.yml"
+	printf 'StylesPath = .\n[*.md]\nBasedOnStyles = Extra\n' >"$DIR/extra/.vale.ini"
+	export VOICE_CHECK_EXTRA_CONFIG="$DIR/extra/.vale.ini"
+	run "$VOICE_CHECK" "$DIR/clean.md"
+	[ "$status" -eq 0 ]
+	[[ "$output" == *"skipped $DIR/extra/.vale.ini"* ]]
+}
+
 @test "voice-check fails, not passes, when Vale itself breaks" {
 	command -v vale >/dev/null || skip "vale not installed"
 	mkdir -p "$DIR/repo/styles"
