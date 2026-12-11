@@ -88,13 +88,12 @@ bash_decision() {
 	mkdir -p "$DIR/extra/Extra" "$DIR/myrepo"
 	printf 'extends: existence\nmessage: "extra hit"\nlevel: warning\ntokens:\n  - Tuesday\n' >"$DIR/extra/Extra/Day.yml"
 	printf 'StylesPath = .\n[*.md]\nBasedOnStyles = Extra\n[**/myrepo/*.md]\nExtra.Day = NO\n' >"$DIR/extra/.vale.ini"
-	export VOICE_CHECK_EXTRA_CONFIG="$DIR/extra/.vale.ini"
-	run "$VOICE_CHECK" "$DIR/clean.md"
+	VOICE_CHECK_EXTRA_CONFIG="$DIR/extra/.vale.ini" run "$VOICE_CHECK" "$DIR/clean.md"
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"Extra.Day: extra hit"* ]]
 	# A stdin copy lands in a folder named after the caller's repo.
 	git -C "$DIR/myrepo" init -q
-	run sh -c 'cd "$1" && "$2" --ext .md <"$3"' _ "$DIR/myrepo" "$VOICE_CHECK" "$DIR/clean.md"
+	VOICE_CHECK_EXTRA_CONFIG="$DIR/extra/.vale.ini" run sh -c 'cd "$1" && "$2" --ext .md <"$3"' _ "$DIR/myrepo" "$VOICE_CHECK" "$DIR/clean.md"
 	[ "$status" -eq 0 ]
 	[[ "$output" != *"Extra.Day"* ]]
 }
@@ -104,8 +103,7 @@ bash_decision() {
 	mkdir -p "$DIR/extra/Extra"
 	printf 'extends: existence\ntokens:\n  - \x27it[\x27s]\x27\n' >"$DIR/extra/Extra/Bad.yml"
 	printf 'StylesPath = .\n[*.md]\nBasedOnStyles = Extra\n' >"$DIR/extra/.vale.ini"
-	export VOICE_CHECK_EXTRA_CONFIG="$DIR/extra/.vale.ini"
-	run "$VOICE_CHECK" "$DIR/clean.md"
+	VOICE_CHECK_EXTRA_CONFIG="$DIR/extra/.vale.ini" run "$VOICE_CHECK" "$DIR/clean.md"
 	[ "$status" -eq 0 ]
 	[[ "$output" == *"skipped $DIR/extra/.vale.ini"* ]]
 }
