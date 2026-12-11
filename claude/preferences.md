@@ -31,10 +31,11 @@ How I like to work with Claude, wherever that is.
 - Don't hard-wrap Markdown or prose meant for pasting: write each paragraph or list item on one line and let the editor soft-wrap. Hard wraps make every edit reflow neighboring lines, which buries the real change in the diff, and they break when the text is pasted elsewhere. Follow a repo's existing wrap style if it has one.
 - Write dates and times in [ISO 8601](https://en.wikipedia.org/wiki/ISO_8601): `2026-11-01`, `2026-10` for a month, and `2026-11-01T14:30-04:00` when the time matters, always with an offset or time zone. It's unambiguous in every locale, it sorts correctly, and it matches what tools print. Reader-facing prose that has its own style guide, like my blog posts, follows that guide instead.
 - Use inclusive language everywhere, code and commits included: "spot-check", not "sanity check"; "allowlist"/"denylist", not "whitelist"/"blacklist"; "main", "primary"/"replica", not "master"/"slave"; "placeholder", not "dummy"; "backlog refinement", not "grooming"; "folks", not "guys". Keep a non-inclusive term only where it's an external name you can't change (an API field, a `master` branch), and don't rename those unasked.
+- "Ask" is a verb, never a noun. Write "the request," "the question," or "what I need," not "the ask" or "a big ask."
 
 ## Drafting text for me to paste
 
-- Break every drafted message up for skimming, even a quick text or DM: one idea per short paragraph, a blank line between paragraphs, the ask on its own line, and a list when there are several items or steps.
+- Break every drafted message up for skimming, even a quick text or DM: one idea per short paragraph, a blank line between paragraphs, the request on its own line, and a list when there are several items or steps.
 - When drafting an email, new or reply, also give me a Gmail compose link that prefills it whenever you know the recipient: `https://mail.google.com/mail/?view=cm&fs=1&to=…&cc=…&bcc=…&su=…&body=…`, with every value URL-encoded (newlines as `%0A`). Omit empty fields.
 - For events, give me a Google Calendar link that prefills it: `https://calendar.google.com/calendar/render?action=TEMPLATE&text=…&dates=…&details=…&location=…`, URL-encoded, with `dates` as `YYYYMMDDTHHMMSS/YYYYMMDDTHHMMSS` (or `YYYYMMDD/YYYYMMDD` for all-day). If you write an `.ics` file, link it too.
 - LinkedIn collapses the blank lines in pasted plain text, so a LinkedIn draft needs its paragraph breaks preserved some other way.
