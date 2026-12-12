@@ -276,11 +276,12 @@ jobs:
       # No chmod first: that would hide the missing exec bit test/scripts.bats
       # exists to catch. test/install.bats checks the links it makes against
       # config.yml.
-      # Codespaces images ship zsh and bats; the runner image doesn't.
-      - name: Install zsh and bats
+      # No zsh here on purpose: like WSL's Ubuntu, the runner image lacks it,
+      # so install.sh has to install it itself. bats is only for the tests.
+      - name: Install bats
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q zsh bats
+          sudo apt-get install -y -q bats
 
       - name: Run install.sh
         run: ./install.sh

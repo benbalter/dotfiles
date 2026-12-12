@@ -108,7 +108,11 @@ ansible-playbook playbook.yml --tags dotfiles --ask-become-pass
 
 ## GitHub Codespaces
 
-These dotfiles are automatically applied to new Codespaces when configured in your [GitHub settings](https://github.com/settings/codespaces). The `install.sh` script symlinks dotfiles, installs essential CLI tools (`delta`, `zoxide`, `fzf`, `yq`) with mise, sets up oh-my-zsh, and sets zsh as the default shell. macOS-specific configuration (SSH, GPG agent, Homebrew, commit signing through 1Password, etc.) is skipped, so Codespaces' own commit signing and credentials apply. The same path works in any Linux container; it's the only Linux target.
+These dotfiles are automatically applied to new Codespaces when configured in your [GitHub settings](https://github.com/settings/codespaces). The `install.sh` script symlinks dotfiles, installs essential CLI tools (`delta`, `zoxide`, `fzf`, `yq`) with mise, sets up oh-my-zsh, and sets zsh as the default shell. macOS-specific configuration (SSH, GPG agent, Homebrew, commit signing through 1Password, etc.) is skipped, so Codespaces' own commit signing and credentials apply. The same path works in any Linux container; it's the only Linux path.
+
+## Windows (WSL)
+
+On Windows, the same `install.sh` runs inside [WSL](https://learn.microsoft.com/windows/wsl/) (Ubuntu). Install it with `wsl --install -d Ubuntu`, then clone this repository into the WSL home folder rather than under `/mnt/c`, where file access is slow, and run `./install.sh`. On top of the Codespaces setup, it installs zsh (sudo asks for your password), and, if [Git for Windows](https://gitforwindows.org) is installed, points git at its credential manager in `~/.gitconfig.local`. `gb` and `gh --web` open the Windows browser through `wslview`.
 
 ## Development
 

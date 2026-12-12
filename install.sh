@@ -90,6 +90,24 @@ link "Library/Application Support/com.mitchellh.ghostty/themes/catppuccin-mocha.
 # (UseKeychain, 1Password IdentityAgent) that break SSH on Linux.
 # Codespaces manages its own SSH and credential configuration.
 
+# Codespaces images ship zsh; WSL's Ubuntu doesn't, and without it the chsh
+# below is skipped and none of this config ever loads. sudo may prompt here,
+# which is fine: WSL runs this from a terminal.
+if ! command -v zsh >/dev/null && command -v apt-get >/dev/null; then
+	sudo apt-get install -y -q zsh || echo "Warning: could not install zsh" >&2
+fi
+
+# On WSL, use Git for Windows' credential manager (Microsoft's documented
+# setup), since unlike Codespaces nothing else supplies git credentials. It
+# goes in the untracked ~/.gitconfig.local, and never over a helper already set.
+if [ -n "${WSL_DISTRO_NAME:-}" ]; then
+	gcm="${DOTFILES_WSL_GCM:-/mnt/c/Program Files/Git/mingw64/bin/git-credential-manager.exe}"
+	if [ -x "$gcm" ] && ! git config --global --includes --get credential.helper >/dev/null; then
+		# Git runs the helper through the shell, so escape the space in "Program Files".
+		git config --file "$HOME/.gitconfig.local" credential.helper "$(printf '%s' "$gcm" | sed 's/ /\\ /g')"
+	fi
+fi
+
 # Install oh-my-zsh if not present
 if [ ! -d "$HOME/.oh-my-zsh" ]; then
 	git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"

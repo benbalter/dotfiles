@@ -140,3 +140,29 @@ teardown() {
 	baks=$(find "$TEST_HOME" -name '*.bak*')
 	[ -z "$baks" ] || fail "second run made backups: $baks"
 }
+
+@test "install.sh points git at Windows' credential manager on WSL" {
+	gcm="$TEST_HOME/Program Files/git-credential-manager.exe"
+	mkdir -p "$(dirname "$gcm")"
+	printf '#!/bin/sh\n' >"$gcm"
+	chmod +x "$gcm"
+	# Only clone is stubbed: the helper check and write need the real git.
+	# shellcheck disable=SC2016
+	script='
+		uname() { echo Linux; }; export -f uname
+		git() { if [ "$1" = clone ]; then for d; do :; done; mkdir -p "$d"; else command git "$@"; fi; }; export -f git
+		sudo() { :; }; export -f sudo
+		. "'"$REPO_ROOT"'/install.sh"
+	'
+	run env HOME="$TEST_HOME" DOTFILES_SKIP_TOOLS=1 WSL_DISTRO_NAME=Ubuntu DOTFILES_WSL_GCM="$gcm" bash -c "$script"
+	[ "$status" -eq 0 ] || fail "$output"
+	helper=$(git config --file "$TEST_HOME/.gitconfig.local" --get-all credential.helper)
+	[ "$helper" = "$(printf '%s' "$gcm" | sed 's/ /\\ /g')" ] || fail "unexpected helper: $helper"
+
+	# A rerun leaves one entry, and never replaces a helper set by hand.
+	git config --file "$TEST_HOME/.gitconfig.local" credential.helper mine
+	run env HOME="$TEST_HOME" DOTFILES_SKIP_TOOLS=1 WSL_DISTRO_NAME=Ubuntu DOTFILES_WSL_GCM="$gcm" bash -c "$script"
+	[ "$status" -eq 0 ] || fail "$output"
+	helper=$(git config --file "$TEST_HOME/.gitconfig.local" --get-all credential.helper)
+	[ "$helper" = mine ] || fail "helper was overwritten: $helper"
+}

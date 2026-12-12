@@ -60,6 +60,12 @@ if [ -x /opt/workbrew/bin/brew ]; then
 fi
 export PATH
 
+# WSL has no `open` and usually no xdg-open; wslview (wslu) opens the Windows
+# browser for gb and `gh --web`, which both honor $BROWSER.
+if [ -n "${WSL_DISTRO_NAME:-}" ] && [ -z "${BROWSER:-}" ] && command -v wslview >/dev/null 2>&1; then
+	export BROWSER=wslview
+fi
+
 # ZSH settings and initializations
 ZSH=$HOME/.oh-my-zsh
 export ZSH

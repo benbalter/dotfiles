@@ -53,6 +53,9 @@ if [ -w /usr/local/bin ]; then
 	LN="ln"
 elif command -v sudo >/dev/null && sudo -n true 2>/dev/null; then
 	LN="sudo -n ln"
+elif command -v sudo >/dev/null && [ -t 0 ]; then
+	# Interactive, as on WSL, where sudo asks for a password: let it.
+	LN="sudo ln"
 else
 	LN=""
 	echo "Warning: can't write /usr/local/bin; zoxide and fzf may not load" >&2

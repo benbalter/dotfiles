@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Personal dotfiles (public repo `benbalter/dotfiles`, checked out at `~/.files`) that set up macOS with Ansible and Homebrew. The only Linux target is GitHub Codespaces (and other containers), which get a symlink-only install from `install.sh`.
+Personal dotfiles (public repo `benbalter/dotfiles`, checked out at `~/.files`) that set up macOS with Ansible and Homebrew. The Linux targets are GitHub Codespaces (and other containers) and WSL on a Windows PC, which get a symlink-only install from `install.sh`; on WSL it also installs zsh and points git at Git for Windows' credential manager.
 
 ## Commands
 
