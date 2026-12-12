@@ -160,3 +160,4 @@ GitHub Actions runs four parallel jobs on pushes to `main`, on pull requests, an
 2. **Lint** — All linters above, on Ubuntu
 3. **Unit test** — BATS test suite on macOS
 4. **Install Linux** — The Codespaces path: runs `install.sh` on Ubuntu, checks the tools, that zsh loads and that git can commit, then runs the BATS suite there too
+5. **Install WSL** — The Windows path: runs `install.sh` in WSL's Ubuntu on a Windows runner, as a sudo user, and checks that it installed zsh and the tools, set the login shell and Git for Windows' credential manager, and that git can commit

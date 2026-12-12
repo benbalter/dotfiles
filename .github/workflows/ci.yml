@@ -318,3 +318,52 @@ jobs:
         run: |
           npm ci
           script/test
+
+  # The WSL path: install.sh in a stock Ubuntu on Windows, as a sudo user
+  # rather than root, like a fresh `wsl --install`. Unlike install-linux, this
+  # runs under WSL itself, so WSL_DISTRO_NAME is set and the runner's Git for
+  # Windows install exercises the credential manager setup.
+  install-wsl:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: wsl-bash {0}
+
+    steps:
+      # No zsh: install.sh has to install it, as on a real Windows PC.
+      - name: Set up WSL
+        uses: Vampire/setup-wsl@v7
+        with:
+          distribution: Ubuntu-24.04
+          additional-packages: git curl ca-certificates sudo
+
+      # A real WSL user has sudo with a password; CI has no terminal to type
+      # one, so this user's sudo needs none.
+      - name: Add a sudo user
+        shell: wsl-bash -u root {0}
+        run: |
+          useradd -m -s /bin/bash ci
+          echo 'ci ALL=(ALL) NOPASSWD:ALL' >/etc/sudoers.d/ci
+
+      # Clone inside WSL, as the README says to: a checkout under /mnt/c gets
+      # Windows line endings and slow file access.
+      - name: Run install.sh
+        shell: wsl-bash -u ci {0}
+        run: |
+          git clone -q "${{ github.server_url }}/${{ github.repository }}" ~/.files
+          git -C ~/.files checkout -q "${{ github.sha }}"
+          ~/.files/install.sh
+
+      - name: Verify the result
+        shell: wsl-bash -u ci {0}
+        run: |
+          [ -n "${WSL_DISTRO_NAME:-}" ]
+          [ "$(getent passwd ci | cut -d: -f7)" = "$(command -v zsh)" ]
+          for tool in delta zoxide fzf yq; do command -v "$tool"; done
+          err=$(zsh -ic exit 2>&1 >/dev/null)
+          [ -z "$err" ] || { echo "$err"; exit 1; }
+          git config --global --includes --get credential.helper | grep -q git-credential-manager
+          repo=$(mktemp -d)
+          git -C "$repo" init -q
+          git -C "$repo" -c core.pager=cat commit -q --allow-empty -m test

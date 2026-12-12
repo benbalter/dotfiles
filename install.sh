@@ -94,7 +94,9 @@ link "Library/Application Support/com.mitchellh.ghostty/themes/catppuccin-mocha.
 # below is skipped and none of this config ever loads. sudo may prompt here,
 # which is fine: WSL runs this from a terminal.
 if ! command -v zsh >/dev/null && command -v apt-get >/dev/null; then
-	sudo apt-get install -y -q zsh || echo "Warning: could not install zsh" >&2
+	# Update first: a freshly installed distro's package lists can be stale.
+	{ sudo apt-get update -q && sudo apt-get install -y -q zsh; } ||
+		echo "Warning: could not install zsh" >&2
 fi
 
 # On WSL, use Git for Windows' credential manager (Microsoft's documented
