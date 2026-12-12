@@ -27,7 +27,7 @@ script/install-git-hooks # copy the gitleaks pre-commit hook (.config/git/templa
 
 ## Architecture
 
-**Entry points.** `install.sh` is the Codespaces entry point. On macOS it just `exec`s `script/setup`, which runs `playbook.yml`. On Linux it runs its own symlink-only path (common dotfiles, oh-my-zsh, and `script/install-tools` for delta/zoxide/fzf/yq via mise). That makes `install.sh` a second, hand-maintained copy of the dotfile list. The playbook is macOS-only and fails fast elsewhere.
+**Entry points.** `install.sh` is the Codespaces entry point. On macOS it just `exec`s `script/setup`, which runs `playbook.yml`. On Linux it runs its own symlink-only path (common dotfiles, oh-my-zsh, and `script/install-tools` for delta/zoxide/fzf/yq via mise). That makes `install.sh` a second, hand-maintained copy of the dotfile list. The playbook is macOS-only and fails fast elsewhere. Windows has its own entry point, [`script/setup.ps1`](script/setup.ps1) (Windows PowerShell 5.1), which covers git and Claude Code only. It installs [`winget.json`](winget.json), links `config.yml`'s `dotfiles_files_windows` and `dotfile_links_windows` (read with yq, so unlike `install.sh` it holds no copy of the list), and merges `claude/settings.json` with `jq -s '.[0] * .[1]'`, the same semantics as the playbook's recursive combine. Windows-only git settings live in [`.gitconfig.windows`](.gitconfig.windows), included by `.gitconfig`. The machine-specific `op-ssh-sign.exe` path goes in `~/.gitconfig.local`. [`.gitattributes`](.gitattributes) forces LF, because Claude Code runs the `claude/` hooks through Git Bash there.
 
 **`config.yml` drives the playbook.** It holds the dotfile lists, macOS defaults and directories. Lists are split `*_common` (linked everywhere, including by `install.sh`) and `*_macos` (playbook only). Tasks that shouldn't run in CI (anything that changes the runner's system or security settings) are guarded with `when: not is_ci`.
 
@@ -76,6 +76,7 @@ script/install-git-hooks # copy the gitleaks pre-commit hook (.config/git/templa
 ## Conventions
 
 - Shell scripts are POSIX `sh` and start with `set -eu` plus the `(set -o pipefail) 2>/dev/null && set -o pipefail || true` idiom. shfmt enforces tab indentation (`-i 0 -ci`).
+- A script in `claude/` or `.claude/` that calls jq defines the Windows shim right after that idiom (`case $(uname -s) in MINGW* | MSYS* | CYGWIN*) … jq -b …`). jq on Windows ends lines with CRLF, so without `-b` every `$(jq -r …)` value keeps a `\r`: `voice-on-write`'s `*.md` match failed silently, and the status line lost its branch.
 - Ansible uses fully qualified module names (`ansible.builtin.*`), and tasks must be idempotent: use `creates:`, `changed_when`, or a stat/check task before a command.
 - BATS tests use the `fail()` from `test/test_helper.bash`. bats-support/bats-assert are deliberately not vendored, so the suite runs the same under brew bats-core and apt bats.
 - Comments explain *why*, often citing the specific breakage that motivated a workaround. Keep that when editing nearby code.

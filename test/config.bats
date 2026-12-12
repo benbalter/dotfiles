@@ -6,7 +6,7 @@ load test_helper
 REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 
 @test "config.yml dotfiles_files all exist in the repo" {
-	for list in dotfiles_files_common dotfiles_files_macos; do
+	for list in dotfiles_files_common dotfiles_files_macos dotfiles_files_windows; do
 		while IFS= read -r file; do
 			[ -e "$REPO_ROOT/$file" ] || fail "$list entry '$file' does not exist in repo"
 		done < <(yq -r ".${list}[]" "$REPO_ROOT/config.yml")
@@ -15,13 +15,14 @@ REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 
 @test "config.yml dotfile link sources all exist in the repo" {
 	while IFS= read -r file; do
-		[ -e "$REPO_ROOT/$file" ] || fail "dotfile_links_common src '$file' does not exist in repo"
-	done < <(yq -r '.dotfile_links_common[].src' "$REPO_ROOT/config.yml")
+		[ -e "$REPO_ROOT/$file" ] || fail "dotfile_links src '$file' does not exist in repo"
+	done < <(yq -r '.dotfile_links_common[].src, .dotfile_links_windows[].src' "$REPO_ROOT/config.yml")
 }
 
 @test "config.yml has required top-level keys" {
 	for key in dotfiles_files dotfiles_files_common dotfiles_files_macos \
-		dotfile_links_common directories_to_create private_directories macos_defaults; do
+		dotfile_links_common dotfiles_files_windows dotfile_links_windows \
+		directories_to_create private_directories macos_defaults; do
 		grep -q "^${key}:" "$REPO_ROOT/config.yml" || fail "config.yml missing required key '$key'"
 	done
 }

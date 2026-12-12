@@ -30,6 +30,7 @@
 - `script/lint` — Run all linters (see [Linting](#linting))
 - `script/test` — Run the BATS test suite
 - `install.sh` — Codespaces entry point; runs `script/setup` on macOS, a symlink-only install on Linux
+- `script/setup.ps1` — Windows setup: installs `winget.json`, links git and Claude Code config, and merges `claude/settings.json` (see [Windows](#windows))
 
 ### Configuration
 
@@ -105,6 +106,23 @@ ansible-playbook playbook.yml --tags dotfiles --ask-become-pass
 - **GitHub:** `gh auth login`. Git uses it as its HTTPS credential helper.
 - **Work Mac:** set up a separate git identity for work repos, the work GitHub account, and a CA bundle if the network inspects TLS. See [MIGRATION.md](MIGRATION.md#after-setup).
 - Run `script/doctor` to confirm everything is linked and healthy.
+
+## Windows
+
+Windows gets git and Claude Code only: no shell config, and no system settings. [`script/setup.ps1`](script/setup.ps1) installs the tools in [`winget.json`](winget.json) (gh, jq, yq, delta, mise, Vale and more) and symlinks `config.yml`'s `dotfiles_files_windows` and `dotfile_links_windows` into `%USERPROFILE%`. That covers `.gitconfig` plus [`.gitconfig.windows`](.gitconfig.windows), the global `CLAUDE.md`, preferences, commands, and skills. It also merges `claude/settings.json` into `~/.claude/settings.json`, so the hooks and status line run through Git Bash, and links the private `writing-style` skill once `gh` is signed in. It's idempotent, so rerun it after a change.
+
+1. Turn on Developer Mode: open `ms-settings:developers` from Win+R (it's under **Settings → System → Advanced** on recent Windows 11 builds). Without it, Windows only lets an administrator create symlinks.
+2. In 1Password, turn on **Settings → Developer → Use the SSH agent**. Git signs commits through `op-ssh-sign.exe` (from either the direct or the Microsoft Store install) and uses Windows OpenSSH, which reaches 1Password's agent.
+3. Run these in PowerShell:
+
+   ```powershell
+   git -c core.autocrlf=input clone https://github.com/benbalter/dotfiles $HOME\.files
+   powershell -ExecutionPolicy Bypass -File $HOME\.files\script\setup.ps1
+   gh auth login
+   powershell -ExecutionPolicy Bypass -File $HOME\.files\script\setup.ps1   # again, for writing-style
+   ```
+
+`core.autocrlf=input` matters only for that first clone: after it, `.gitattributes` keeps the shell scripts on LF line endings, because Git Bash can't run them with CRLF.
 
 ## GitHub Codespaces
 

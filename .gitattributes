@@ -1,0 +1,4 @@
+# LF everywhere, so a Windows clone (where Git for Windows defaults to
+# core.autocrlf=true) checks the POSIX scripts out with endings Git Bash can
+# run. A CRLF shebang line breaks every hook.
+* text=auto eol=lf

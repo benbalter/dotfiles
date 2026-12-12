@@ -1,0 +1,43 @@
+# Windows-only git settings, linked to ~/.gitconfig.windows by
+# script/setup.ps1 and [include]d by .gitconfig. The counterpart of
+# .gitconfig.macos.
+
+# Git Credential Manager (bundled with Git for Windows) for other hosts, and
+# gh for GitHub. The empty helper first clears inherited ones.
+[credential]
+	helper = manager
+
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+
+[credential "https://gist.github.com"]
+	helper =
+	helper = !gh auth git-credential
+
+# Signed through 1Password, like the Mac. op-ssh-sign.exe sits under the
+# user's profile, in a different place for the direct and Microsoft Store
+# installs, so setup.ps1 finds it and writes gpg.ssh.program to the
+# untracked ~/.gitconfig.local rather than naming a path here.
+[user]
+	signingkey = ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIJVznDI5iSIoLzOLMW54ZU6fnCe9JHd/tetOimr9G3c5
+
+[commit]
+	gpgsign = true
+
+[tag]
+	gpgSign = true
+
+[gpg]
+	format = ssh
+
+# 1Password's SSH agent listens on the openssh-ssh-agent named pipe, which
+# Windows OpenSSH reads and Git's bundled MSYS ssh doesn't.
+[core]
+	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
+	# git's built-in fsmonitor daemon supports Windows, as on macOS.
+	fsmonitor = true
+
+[delta]
+	hyperlinks = true
+	hyperlinks-file-link-format = "vscode://file/{path}:{line}"

@@ -11,6 +11,14 @@ set -eu
 # shellcheck disable=SC3040
 (set -o pipefail) 2>/dev/null && set -o pipefail || true
 
+# jq on Windows ends lines with CRLF, leaving a \r on every $(jq -r ...)
+# value (a file name then never matches *.md); -b, Windows-only, turns it off.
+case $(uname -s) in
+	MINGW* | MSYS* | CYGWIN*)
+		command -v jq >/dev/null && jq() { command jq -b "$@"; }
+		;;
+esac
+
 # Without jq there's no safe way to read the input; never block planning over it.
 command -v jq >/dev/null || exit 0
 

@@ -367,3 +367,62 @@ jobs:
           repo=$(mktemp -d)
           git -C "$repo" init -q
           git -C "$repo" -c core.pager=cat commit -q --allow-empty -m test
+
+  # script/setup.ps1 on Windows PowerShell 5.1, the version every Windows
+  # machine has. The runner is an administrator, so symlinks work without
+  # Developer Mode, and its image already ships jq and yq, so -SkipPackages
+  # leaves winget out.
+  install-windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: powershell
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Git for Windows defaults to core.autocrlf=true; .gitattributes must
+      # keep the hooks on LF or Git Bash can't run them.
+      - name: Verify hooks check out with LF
+        shell: bash
+        run: |
+          if grep -l $'\r' claude/hooks/* claude/bin/*; then
+            echo "FAIL: CRLF in the files above"; exit 1
+          fi
+
+      - name: Run setup.ps1
+        run: script\setup.ps1 -SkipPackages
+
+      # A second run must leave the first one's links alone: no .bak files.
+      - name: Re-run setup.ps1
+        run: script\setup.ps1 -SkipPackages
+
+      - name: Verify links and merged settings
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $repo = (Get-Location).Path
+          $files = yq -r '.dotfiles_files_windows[]' config.yml
+          $links = yq -r '.dotfile_links_windows[].dest' config.yml
+          foreach ($dest in @($files) + @($links)) {
+            $path = Join-Path $env:USERPROFILE $dest
+            $item = Get-Item -LiteralPath $path -Force
+            if ($item.LinkType -ne 'SymbolicLink') { throw "$dest isn't a symlink" }
+            if (-not (@($item.Target)[0]).StartsWith($repo)) { throw "$dest -> $($item.Target)" }
+            # The first run may back up a runner file to .bak; a second
+            # .bak.<epoch> would mean the re-run replaced our own link.
+            if (Get-ChildItem -Path "$path.bak.*" -Force -ErrorAction SilentlyContinue) { throw "re-run backed up $dest again" }
+          }
+          jq -e '.statusLine.command and .hooks.PreToolUse' "$env:USERPROFILE\.claude\settings.json"
+          if ($LASTEXITCODE -ne 0) { throw 'settings.json not merged' }
+
+      # The hooks run through Git Bash on Windows; guard-bash must still deny
+      # a Claude co-author trailer.
+      - name: Verify guard-bash runs in Git Bash
+        shell: bash
+        run: |
+          out=$(printf '%s' '{"tool_input":{"command":"git commit -m x -m \"Co-Authored-By: Claude\""}}' | claude/hooks/guard-bash)
+          printf '%s\n' "$out" | grep -q '"deny"' || { echo "FAIL: $out"; exit 1; }

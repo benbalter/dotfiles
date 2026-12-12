@@ -56,5 +56,7 @@ tflint = "latest"
 # Google Workspace admin CLI; script/chrome-policy uses it to apply Chrome
 # policy to balter.com. Its binary is `gam`, which the `gam` alias (git am)
 # shadows in interactive shells; scripts get the real one.
-"pipx:gam7" = "latest"
+# macOS and Linux only: pipx (its backend) isn't installed on Windows, and
+# chrome-policy is a macOS script.
+"pipx:gam7" = { version = "latest", os = ["macos", "linux"] }
 "go:github.com/la5nta/pat" = "1.0.1"
