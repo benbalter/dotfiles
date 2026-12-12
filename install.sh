@@ -14,6 +14,12 @@ if [ "$(uname)" = "Darwin" ]; then
 	exec "$DOTFILES_DIR/script/setup"
 fi
 
+# Git Bash on Windows: script/setup hands off to script/setup.ps1. The Linux
+# path below would link zsh config and run chsh, neither of which applies.
+case $(uname) in
+	MINGW* | MSYS* | CYGWIN*) exec "$DOTFILES_DIR/script/setup" ;;
+esac
+
 # --- Linux / Codespaces setup ---
 
 # link <repo path> [<path under $HOME>]: symlink a repo file into $HOME,

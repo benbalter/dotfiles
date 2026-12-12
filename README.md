@@ -124,6 +124,8 @@ Windows gets git and Claude Code only: no shell config, and no system settings. 
 
 `core.autocrlf=input` matters only for that first clone: after it, `.gitattributes` keeps the shell scripts on LF line endings, because Git Bash can't run them with CRLF.
 
+After the first run, use the same commands as on a Mac, from Git Bash. `script/setup` hands off to `setup.ps1` (`--work` and `--personal` are Mac-only), `script/update` runs `winget import` for new and newer packages alongside the mise, Claude plugin, and writing-style updates, and `script/doctor` checks the Windows links, `winget.json`, Developer Mode, the merged Claude Code settings, and the 1Password signer.
+
 ## GitHub Codespaces
 
 These dotfiles are automatically applied to new Codespaces when configured in your [GitHub settings](https://github.com/settings/codespaces). The `install.sh` script symlinks dotfiles, installs essential CLI tools (`delta`, `zoxide`, `fzf`, `yq`) with mise, sets up oh-my-zsh, and sets zsh as the default shell. macOS-specific configuration (SSH, GPG agent, Homebrew, commit signing through 1Password, etc.) is skipped, so Codespaces' own commit signing and credentials apply. The same path works in any Linux container; it's the only Linux path.

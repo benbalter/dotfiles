@@ -37,6 +37,18 @@ export HOMEBREW_BUNDLE_FILE="$PWD/Brewfile"
 # install then fails with Bundler::PermissionError). Shims only shadow installed tools, so `brew` still
 # resolves to the wrapper above.
 [ -d "$HOME/.local/share/mise/shims" ] && PATH="$HOME/.local/share/mise/shims:$PATH"
+
+# Windows (Git Bash): winget's command aliases and mise's shims live under
+# %LOCALAPPDATA%, which a Git Bash started before setup.ps1 ran doesn't have
+# on PATH. jq there writes CRLF, so the plugin IDs read below would each keep
+# a \r and every `claude plugin update` would fail; -b turns that off.
+case $(uname -s) in
+	MINGW* | MSYS* | CYGWIN*)
+		local_app=$(cygpath -u "${LOCALAPPDATA:-$HOME/AppData/Local}")
+		PATH="$local_app/Microsoft/WinGet/Links:$local_app/mise/shims:$PATH"
+		command -v jq >/dev/null && jq() { command jq -b "$@"; }
+		;;
+esac
 export PATH
 
 # Steps end in `|| true`-style tolerance so one failure doesn't skip the rest,
@@ -213,6 +225,16 @@ if [ "$(uname)" = "Darwin" ] && command -v brew >/dev/null; then
 		echo "==> Auditing casks for disuse..."
 		step script/audit-casks --comment
 	fi
+fi
+
+# Windows: winget.json is the Brewfile there. Without --no-upgrade, import
+# installs new entries and upgrades the rest, and exits 0 when nothing's
+# newer. --disable-interactivity: winget otherwise stops to ask about the
+# msstore source's terms, and the `!` prompt and headless runs can't answer.
+if command -v winget >/dev/null && [ -f winget.json ]; then
+	echo "==> Updating winget packages..."
+	step winget import --import-file winget.json --accept-package-agreements \
+		--accept-source-agreements --disable-interactivity
 fi
 
 # Terminal only: headless, mas can hang on an App Store sign-in prompt and

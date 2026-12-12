@@ -29,10 +29,28 @@ bad() {
 }
 warn() { echo "  warn  $1"; }
 
+# Windows (Git Bash): script/setup.ps1 links its own lists and installs
+# winget.json rather than the Brewfile. winget's aliases and mise's shims live
+# under %LOCALAPPDATA%, which a Git Bash started before setup isn't given, and
+# jq writes CRLF there unless passed -b.
+windows=
+case $(uname -s) in
+	MINGW* | MSYS* | CYGWIN*)
+		windows=1
+		local_app=$(cygpath -u "${LOCALAPPDATA:-$HOME/AppData/Local}")
+		PATH="$local_app/Microsoft/WinGet/Links:$local_app/mise/shims:$PATH"
+		command -v jq >/dev/null && jq() { command jq -b "$@"; }
+		;;
+esac
+
 # Linux gets only the common lists: those are what install.sh links there.
 files_query='.dotfiles_files_common[]'
 [ "$(uname)" != "Darwin" ] || files_query="$files_query, .dotfiles_files_macos[]"
 links_query='.dotfile_links_common[] | [.src, .dest] | @tsv'
+if [ -n "$windows" ]; then
+	files_query='.dotfiles_files_windows[]'
+	links_query='.dotfile_links_windows[] | [.src, .dest] | @tsv'
+fi
 
 # check_link <repo path> <path under $HOME>
 check_link() {
@@ -247,12 +265,27 @@ if [ "$(uname)" = "Darwin" ] && command -v brew >/dev/null; then
 		echo "$extra" | sed 's/^/        /'
 	fi
 fi
+# Windows' Brewfile is winget.json. winget list exits non-zero for an ID
+# that isn't installed. yq, not jq: it's already required above, and reads
+# JSON too.
+if [ -n "$windows" ] && command -v winget >/dev/null && command -v yq >/dev/null; then
+	missing=
+	for id in $(yq -r '.Sources[].Packages[].PackageIdentifier' "$DOTFILES_ROOT/winget.json"); do
+		winget list --id "$id" --exact --source winget --accept-source-agreements --disable-interactivity >/dev/null 2>&1 || missing="$missing $id"
+	done
+	if [ -z "$missing" ]; then
+		ok "every winget.json package installed"
+	else
+		bad "winget.json packages not installed (script/setup):$missing"
+	fi
+fi
 if command -v mise >/dev/null; then
 	# From $HOME, so mise reads the symlinked global config.
 	missing=$(cd "$HOME" && mise ls --missing 2>/dev/null || true)
 	if [ -z "$missing" ]; then
 		ok "every mise tool installed"
-	elif [ "$(uname)" = "Darwin" ]; then
+	elif [ "$(uname)" = "Darwin" ] || [ -n "$windows" ]; then
+		# setup.ps1 runs a full mise install, unlike install.sh on Linux.
 		bad "mise tools not installed (mise install):"
 		echo "$missing" | sed 's/^/        /'
 	else
@@ -260,6 +293,41 @@ if command -v mise >/dev/null; then
 		# so a Codespace always has the rest missing.
 		warn "mise tools not installed (mise install to add them):"
 		echo "$missing" | sed 's/^/        /'
+	fi
+fi
+
+# What script/setup.ps1 sets outside the dotfile links, so drift there shows
+# up here rather than as a hook that quietly stops running.
+if [ -n "$windows" ]; then
+	echo "==> Windows"
+	# Symlinks need it; without it a rerun of setup.ps1 can't relink anything.
+	# MSYS_NO_PATHCONV: Git Bash would otherwise turn /v into a path. Captured,
+	# not piped into grep -q, which races under pipefail (SC2337).
+	devmode=$(MSYS_NO_PATHCONV=1 reg query 'HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' \
+		/v AllowDevelopmentWithoutDevLicense 2>/dev/null || true)
+	case $devmode in
+		*0x1*) ok "Developer Mode on" ;;
+		*) bad "Developer Mode off; symlinks need it (ms-settings:developers)" ;;
+	esac
+	# Claude Code rewrites settings.json, so it's merged rather than linked.
+	# Merging the repo's keys in again changes nothing when it's current.
+	settings="$HOME/.claude/settings.json"
+	if ! command -v jq >/dev/null; then
+		bad "jq not found; the Claude Code hooks need it (script/setup)"
+	elif [ ! -f "$settings" ]; then
+		bad "$settings is missing (script/setup)"
+	elif [ "$(jq -S -s '.[0] * .[1]' "$settings" "$DOTFILES_ROOT/claude/settings.json")" = "$(jq -S . "$settings")" ]; then
+		ok "Claude Code settings include claude/settings.json"
+	else
+		bad "Claude Code settings drifted from claude/settings.json (script/setup)"
+	fi
+	signer=$(git config gpg.ssh.program 2>/dev/null || true)
+	if [ -z "$signer" ]; then
+		bad "no gpg.ssh.program, so commits can't sign (install 1Password, then script/setup)"
+	elif [ -e "$(cygpath -u "$signer")" ]; then
+		ok "commits sign through $signer"
+	else
+		bad "gpg.ssh.program $signer doesn't exist (script/setup)"
 	fi
 fi
 
@@ -551,6 +619,8 @@ if [ -f "$DOTFILES_ROOT/env/bin/activate" ]; then
 	esac
 elif [ "$(uname)" = "Darwin" ]; then
 	bad "no Python venv at $DOTFILES_ROOT/env (run script/bootstrap)"
+elif [ -n "$windows" ]; then
+	ok "no Python venv (not needed on Windows)"
 else
 	ok "no Python venv (not needed on Linux)"
 fi

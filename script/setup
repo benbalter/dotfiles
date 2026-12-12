@@ -8,6 +8,23 @@ set -eu
 # `setup` alias both exec this from wherever the caller happens to be.
 cd "$(dirname "$0")/.."
 
+# Windows has no playbook: script/setup.ps1 sets up git and Claude Code
+# there, and this hands off to it so `script/setup` is the one command on
+# every OS. Git Bash (Git for Windows, and Claude Code's Bash tool) reports
+# MINGW. The machine profile is Mac-only, so --work and --personal are
+# refused rather than silently ignored; other flags (-SkipPackages) pass on.
+case $(uname -s) in
+	MINGW* | MSYS* | CYGWIN*)
+		case "${1:-}" in
+			--work | --personal)
+				echo "script/setup: $1 is Mac-only; Windows has no machine profile" >&2
+				exit 1
+				;;
+		esac
+		exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File script/setup.ps1 "$@"
+		;;
+esac
+
 # --work marks an employer-managed Mac before anything runs, so the playbook
 # never applies the personal profile's security and update settings over the
 # MDM's; --personal switches back. See MIGRATION.md#work-mac.

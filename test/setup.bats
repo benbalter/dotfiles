@@ -126,3 +126,26 @@ run_ansible() {
 	echo "$output" | grep -q "No terminal to prompt" || fail "$output"
 	! grep -q '^ansible-playbook' "$LOG" || fail "ran the playbook anyway: $(cat "$LOG")"
 }
+
+# run_setup_windows [flag]: script/setup as Git Bash on Windows sees it, with
+# uname reporting MINGW and powershell.exe logging how it was called.
+run_setup_windows() {
+	printf '#!/bin/sh\necho MINGW64_NT-10.0-26200\n' >"$STUB_BIN/uname"
+	printf '#!/bin/sh\necho "powershell.exe $*" >>"%s"\n' "$LOG" >"$STUB_BIN/powershell.exe"
+	chmod +x "$STUB_BIN/uname" "$STUB_BIN/powershell.exe"
+	run env PATH="$STUB_BIN:$PATH" "$ROOT/script/setup" "$@"
+}
+
+@test "on Windows, setup hands off to setup.ps1 and passes its flags on" {
+	run_setup_windows -SkipPackages
+	[ "$status" -eq 0 ] || fail "exit $status: $output"
+	[ "$(cat "$LOG")" = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File script/setup.ps1 -SkipPackages" ] ||
+		fail "ran: $(cat "$LOG")"
+}
+
+@test "on Windows, setup refuses the Mac-only profile flags" {
+	run_setup_windows --work
+	[ "$status" -eq 1 ] || fail "exit $status: $output"
+	echo "$output" | grep -q "Mac-only" || fail "$output"
+	[ ! -s "$LOG" ] || fail "ran: $(cat "$LOG")"
+}
