@@ -134,6 +134,17 @@ switch ($bl) {
 $sb = Get-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' UEFISecureBootEnabled
 if ($sb -eq 1) { Write-Ok 'Secure Boot on' } else { Write-Fail 'Secure Boot off (turn it on in the UEFI setup)' }
 
+# Gaming, machine-wide: windows/gaming-admin.ps1 sets HAGS (admin), and
+# G-Helper sets the plugged-in power mode. Warnings, not FAILs: neither is
+# a security problem.
+if ((Get-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' HwSchMode) -eq 2) { Write-Ok 'hardware-accelerated GPU scheduling on' }
+else { Write-Warn 'hardware-accelerated GPU scheduling not on (run windows/gaming-admin.ps1 as admin, then reboot)' }
+# Windows' power mode when plugged in. "Best performance" is this overlay;
+# "Best power efficiency" throttled games even on AC.
+$bestPerformance = 'ded574b5-45a0-4f42-8737-46345c09c238'
+if ((Get-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes' ActiveOverlayAcPowerScheme) -eq $bestPerformance) { Write-Ok 'power mode on AC is Best performance' }
+else { Write-Warn 'power mode on AC is not Best performance (G-Helper: Turbo on AC, or Settings > System > Power & battery while plugged in)' }
+
 # Optional diagnostic data can only be turned off machine-wide (admin), so
 # this warns rather than fails: AllowTelemetry 1 is "required data only".
 $tel = Get-RegValue 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' AllowTelemetry

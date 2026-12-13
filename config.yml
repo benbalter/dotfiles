@@ -286,6 +286,23 @@ windows_registry:
     name: MouseThreshold2
     value: "0"
     type: string
+  # "Optimizations for windowed games": DirectX 10 and 11 games in a
+  # borderless window get the flip-model presentation fullscreen games get,
+  # which lowers latency and allows VRR. The one string holds every global
+  # DirectX setting, and this is the only one set here.
+  - path: Software\Microsoft\DirectX\UserGpuPreferences
+    name: DirectXUserGlobalSettings
+    value: SwapEffectUpgradeEnable=1;
+    type: string
+  # Edge's startup boost and background mode keep it running from sign-in
+  # and after its last window closes. Chrome is the browser here, so that's
+  # memory and CPU spent on nothing. Per-user policies, so no admin.
+  - path: Software\Policies\Microsoft\Edge
+    name: StartupBoostEnabled
+    value: 0
+  - path: Software\Policies\Microsoft\Edge
+    name: BackgroundModeEnabled
+    value: 0
 
 # Apps kept from starting at sign-in, the same switch as Task Manager's
 # Startup apps page, so nothing is uninstalled and each still opens when
