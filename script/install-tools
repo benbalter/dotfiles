@@ -19,8 +19,10 @@ fi
 # script.
 missing=""
 # yq: script/doctor reads config.yml with it. mise resolves `yq` to
-# mikefarah/yq, the Go one doctor's expressions are written for.
-for tool in delta zoxide fzf yq; do
+# mikefarah/yq, the Go one doctor's expressions are written for. jq: the
+# Claude Code hooks parse their input with it, and install.sh merges
+# claude/settings.json with it on WSL.
+for tool in delta zoxide fzf yq jq; do
 	command -v "$tool" >/dev/null || missing="$missing $tool"
 done
 if [ -z "$missing" ]; then
@@ -58,12 +60,18 @@ elif command -v sudo >/dev/null && [ -t 0 ]; then
 	LN="sudo ln"
 else
 	LN=""
-	echo "Warning: can't write /usr/local/bin; zoxide and fzf may not load" >&2
 fi
-if [ -n "$LN" ]; then
-	for tool in $missing; do
-		$LN -sf "$HOME/.local/share/mise/shims/$tool" "/usr/local/bin/$tool"
-	done
+BIN=/usr/local/bin
+if [ -z "$LN" ]; then
+	# No sudo without a password and no terminal to ask for one (install.sh
+	# run by an agent on WSL): ~/.local/bin is on Ubuntu's login PATH and
+	# needs no sudo. Without any link, the Claude Code hooks couldn't find
+	# jq and zsh couldn't find zoxide or fzf.
+	LN="ln" BIN="$HOME/.local/bin"
+	mkdir -p "$BIN"
 fi
+for tool in $missing; do
+	$LN -sf "$HOME/.local/share/mise/shims/$tool" "$BIN/$tool"
+done
 
 echo "==> Tool installation complete"

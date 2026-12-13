@@ -121,9 +121,28 @@ if [ ! -d "$HOME/.oh-my-zsh" ]; then
 	git clone --depth 1 https://github.com/ohmyzsh/ohmyzsh.git "$HOME/.oh-my-zsh"
 fi
 
-# Install essential CLI tools (delta, zoxide, fzf, yq)
+# Install essential CLI tools (delta, zoxide, fzf, yq, jq)
 if [ "${DOTFILES_SKIP_TOOLS:-}" != "1" ]; then
 	"$DOTFILES_DIR/script/install-tools"
+fi
+
+# On WSL, merge claude/settings.json into Claude Code's settings, as the
+# playbook and windows/setup.ps1 do, so the hooks (guard-bash, the voice
+# gate) and status line run there too. Merged, not linked, because Claude
+# Code replaces the file when it saves; jq's * keeps keys only set locally.
+# Codespaces is left out: its clone isn't at ~/.files, where every hook
+# command points, so each hook would fail.
+if [ -n "${WSL_DISTRO_NAME:-}" ] && [ "$DOTFILES_DIR" = "$HOME/.files" ]; then
+	PATH="$HOME/.local/share/mise/shims:$PATH"
+	if command -v jq >/dev/null; then
+		settings="$HOME/.claude/settings.json"
+		mkdir -p "$HOME/.claude"
+		[ -s "$settings" ] || echo '{}' >"$settings"
+		merged=$(jq -s '.[0] * .[1]' "$settings" "$DOTFILES_DIR/claude/settings.json")
+		printf '%s\n' "$merged" >"$settings"
+	else
+		echo "Warning: jq not found; Claude Code hooks not set up" >&2
+	fi
 fi
 
 # Set zsh as default shell if available
