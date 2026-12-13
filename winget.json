@@ -44,7 +44,16 @@
           "PackageIdentifier": "Microsoft.VisualStudioCode"
         },
         {
+          "PackageIdentifier": "Microsoft.VisualStudioCode.Insiders"
+        },
+        {
+          "PackageIdentifier": "Microsoft.WSL"
+        },
+        {
           "PackageIdentifier": "AgileBits.1Password.CLI"
+        },
+        {
+          "PackageIdentifier": "AgileBits.1Password"
         },
         {
           "PackageIdentifier": "Google.Chrome"
@@ -68,13 +77,10 @@
           "PackageIdentifier": "SlackTechnologies.Slack"
         },
         {
-          "PackageIdentifier": "Spotify.Spotify"
-        },
-        {
           "PackageIdentifier": "OpenWhisperSystems.Signal"
         },
         {
-          "PackageIdentifier": "Zoom.Zoom"
+          "PackageIdentifier": "Zoom.Zoom.EXE"
         },
         {
           "PackageIdentifier": "Yubico.Authenticator"
@@ -95,7 +101,40 @@
           "PackageIdentifier": "Amazon.Kindle"
         },
         {
+          "PackageIdentifier": "Amazon.KindlePreviewer"
+        },
+        {
+          "PackageIdentifier": "reMarkable.reMarkableCompanionApp"
+        },
+        {
+          "PackageIdentifier": "MultiViewer.MultiViewer"
+        },
+        {
+          "PackageIdentifier": "FontForge.FontForge"
+        },
+        {
+          "PackageIdentifier": "Unity.UnityHub"
+        },
+        {
           "PackageIdentifier": "Valve.Steam"
+        },
+        {
+          "PackageIdentifier": "seerge.g-helper"
+        },
+        {
+          "PackageIdentifier": "ElectronicArts.EADesktop"
+        },
+        {
+          "PackageIdentifier": "EpicGames.EpicGamesLauncher"
+        },
+        {
+          "PackageIdentifier": "Ubisoft.Connect"
+        },
+        {
+          "PackageIdentifier": "Beyond-All-Reason.Beyond-All-Reason"
+        },
+        {
+          "PackageIdentifier": "OBSProject.OBSStudio"
         },
         {
           "PackageIdentifier": "ImageMagick.ImageMagick"
