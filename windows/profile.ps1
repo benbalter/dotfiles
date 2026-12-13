@@ -17,8 +17,12 @@ if (Get-Command zoxide -ErrorAction SilentlyContinue) {
 }
 
 # History-based suggestions as you type, like zsh-autosuggestions.
+# Windows PowerShell 5.1 ships PSReadLine 2.0, which predates suggestions,
+# and a missing parameter is an error -ErrorAction can't silence.
 if (Get-Module -ListAvailable PSReadLine) {
-	Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView -ErrorAction SilentlyContinue
+	if ((Get-Command Set-PSReadLineOption).Parameters.ContainsKey('PredictionViewStyle')) {
+		Set-PSReadLineOption -PredictionSource History -PredictionViewStyle InlineView
+	}
 	Set-PSReadLineKeyHandler -Key Tab -Function MenuComplete
 }
 
@@ -38,6 +42,34 @@ function gr { gh repo view @args }
 function branches { git branch -v }
 # Open the current repo in the browser (lib/aliases' gb).
 function gb { gh browse @args }
+function greset { git reset HEAD --hard; git clean -f -d }
+# Delete local branches already merged into the default branch.
+function gclean {
+	$base = git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>$null
+	$base = if ($base) { $base -replace '^origin/', '' } else { 'main' }
+	git branch --merged $base | Where-Object { $_ -notmatch '^[*+]' -and $_.Trim() -notin @('main', 'master', $base) } |
+		ForEach-Object { git branch -d $_.Trim() }
+}
+# Clone a repo and cd into it, or pull if it's already here.
+function gccd([string]$repo) {
+	$dir = [IO.Path]::GetFileNameWithoutExtension(($repo -split '/')[-1])
+	if (Test-Path $dir -PathType Container) { Set-Location $dir; git pull }
+	else { gh repo clone $repo; if ($?) { Set-Location $dir } }
+}
+
+# Modern replacements, as in lib/aliases. PowerShell's own ls and cat
+# aliases go first; Get-ChildItem and Get-Content still work by name.
+foreach ($name in 'ls', 'cat') { Remove-Item "Alias:$name" -Force -ErrorAction SilentlyContinue }
+if (Get-Command eza -ErrorAction SilentlyContinue) {
+	function ls { eza --group-directories-first @args }
+	function ll { eza -l --git --group-directories-first @args }
+	function la { eza -la --git --group-directories-first @args }
+	function lt { eza --tree --level=2 @args }
+} else { Set-Alias -Name ls -Value Get-ChildItem }
+if (Get-Command bat -ErrorAction SilentlyContinue) { function cat { bat --paging=never @args } }
+else { Set-Alias -Name cat -Value Get-Content }
+function http { xh @args }
+function https { xhs @args }
 
 # The dotfiles' own scripts are POSIX sh, so they run through Git Bash.
 $gitBash = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
@@ -45,11 +77,19 @@ function up { & $gitBash "$env:DOTFILES_ROOT/script/update" @args }
 function setup { & $gitBash "$env:DOTFILES_ROOT/script/setup" @args }
 function apply { & $gitBash "$env:DOTFILES_ROOT/script/setup" @args }
 function doctor { & $gitBash "$env:DOTFILES_ROOT/script/doctor" @args }
+# A repo's own scripts, as on the Mac. sc is PowerShell's Set-Content alias.
+Remove-Item Alias:sc -Force -ErrorAction SilentlyContinue
+function sb { & $gitBash script/bootstrap @args }
+function sc { & $gitBash script/lint @args }
 
 function p { Set-Location (Join-Path $HOME 'projects') }
 function c { claude @args }
 function myip { (Invoke-RestMethod https://icanhazip.com).Trim() }
 function server { python -m http.server @args }
+# Flushing the DNS cache needs admin, like the Mac's sudo.
+function flushdns { Start-Process ipconfig.exe -ArgumentList '/flushdns' -Verb RunAs -WindowStyle Hidden }
+# The Mac's afk sleeps the display, which locks it; here, lock directly.
+function afk { rundll32.exe user32.dll,LockWorkStation }
 
 # Per-machine additions that shouldn't be in this public repo, like
 # ~/.zshrc.local.
