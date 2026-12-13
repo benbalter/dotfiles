@@ -1,0 +1,21 @@
+{
+  "$comment": "Merged into Windows Terminal's settings.json by windows/setup.ps1, which also adds the Catppuccin schemes generated from Ghostty's themes. Mirrors the Ghostty config: Hack Nerd Font Mono at 14, a blinking bar cursor, 92% opacity with acrylic blur, padding, the light/dark theme pair, and the quake-style drop-down terminal on Win+`.",
+  "defaultProfile": "{574e775e-4f2a-5b96-ac1e-a2962a402336}",
+  "theme": "system",
+  "copyOnSelect": true,
+  "trimBlockSelection": true,
+  "firstWindowPreference": "persistedWindowLayout",
+  "profiles": {
+    "defaults": {
+      "font": { "face": "Hack Nerd Font Mono", "size": 14 },
+      "colorScheme": { "dark": "Catppuccin Mocha", "light": "Catppuccin Latte" },
+      "cursorShape": "bar",
+      "padding": "12, 8",
+      "opacity": 92,
+      "useAcrylic": true,
+      "historySize": 100000,
+      "autoMarkPrompts": true,
+      "showMarksOnScrollbar": true
+    }
+  }
+}

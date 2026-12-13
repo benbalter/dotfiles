@@ -204,6 +204,144 @@ Invoke-Step 'Applying the privacy baseline' {
 	& (Join-Path $PSScriptRoot 'baseline.ps1') -Apply
 }
 
+# Write-Utf8File PATH TEXT: UTF-8 without a BOM. Set-Content -Encoding utf8
+# in 5.1 writes one, which jq and Windows Terminal both reject.
+function Write-Utf8File([string]$Path, [string]$Text) {
+	[IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $false))
+}
+
+# A machine-wide AllSigned policy refused every unsigned script, the profile
+# below included. RemoteSigned for this user is what Windows' "For
+# developers" PowerShell toggle sets: local scripts run, and downloaded ones
+# still need a signature. CurrentUser outranks LocalMachine, and needs no
+# admin.
+Invoke-Step 'Letting local PowerShell scripts run' {
+	if ((Get-ExecutionPolicy -Scope CurrentUser) -ne 'RemoteSigned') {
+		# When this script itself runs under -ExecutionPolicy Bypass, the
+		# setting saves but Set-ExecutionPolicy still throws to say the
+		# Process scope outranks it. So check what was saved instead.
+		try { Set-ExecutionPolicy -Scope CurrentUser RemoteSigned -Force } catch { Write-Verbose $_ }
+		if ((Get-ExecutionPolicy -Scope CurrentUser) -ne 'RemoteSigned') { throw 'could not set the CurrentUser execution policy' }
+		Write-Host '    CurrentUser execution policy set to RemoteSigned'
+	}
+}
+
+# Documents, where $PROFILE lives, is redirected into OneDrive, which syncs a
+# symlink as a copy. So each profile is a one-line stub that dot-sources
+# windows/profile.ps1, for both Windows PowerShell 5.1 and PowerShell 7.
+Invoke-Step 'Writing the PowerShell profile stubs' {
+	$docs = [Environment]::GetFolderPath('MyDocuments')
+	$stub = ". '$(Join-Path $Repo 'windows\profile.ps1')'`r`n"
+	foreach ($dir in 'WindowsPowerShell', 'PowerShell') {
+		$profilePath = Join-Path $docs "$dir\Microsoft.PowerShell_profile.ps1"
+		if ((Test-Path $profilePath) -and ([IO.File]::ReadAllText($profilePath) -eq $stub)) { continue }
+		New-Item -ItemType Directory -Force -Path (Split-Path -Parent $profilePath) | Out-Null
+		if (Test-Path $profilePath) {
+			$bak = "$profilePath.bak"
+			if (Test-Path $bak) { $bak = "$bak.$([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())" }
+			Write-Host "    Backing up $profilePath to $bak"
+			Move-Item -LiteralPath $profilePath -Destination $bak
+		}
+		Write-Utf8File $profilePath $stub
+		Write-Host "    wrote $profilePath"
+	}
+}
+
+# Installers and winget upgrades keep adding desktop shortcuts; everything
+# they point to is in Start. script/update runs the same script nightly.
+Invoke-Step 'Clearing desktop shortcuts' {
+	& (Join-Path $PSScriptRoot 'clean-desktop.ps1')
+}
+
+# Ghostty's font. Not in winget, so it comes from the Nerd Fonts release and
+# installs per-user (no admin): the files under LOCALAPPDATA, registered in
+# HKCU. The whole Hack family, since VS Code's settings name "Hack Nerd
+# Font" and the terminal "Hack Nerd Font Mono".
+Invoke-Step 'Installing Hack Nerd Font' {
+	$fontDir = Join-Path $env:LOCALAPPDATA 'Microsoft\Windows\Fonts'
+	if (Test-Path (Join-Path $fontDir 'HackNerdFontMono-Regular.ttf')) { Write-Host '    already installed'; return }
+	$tmp = Join-Path $env:TEMP "hack-nerd-font-$([guid]::NewGuid())"
+	New-Item -ItemType Directory -Force -Path $tmp, $fontDir | Out-Null
+	try {
+		$zip = Join-Path $tmp 'Hack.zip'
+		[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+		Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/ryanoasis/nerd-fonts/releases/latest/download/Hack.zip' -OutFile $zip
+		Expand-Archive -Path $zip -DestinationPath (Join-Path $tmp 'x') -Force
+		$regKey = 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Fonts'
+		if (-not (Test-Path $regKey)) { New-Item -Path $regKey -Force | Out-Null }
+		foreach ($ttf in Get-ChildItem (Join-Path $tmp 'x') -Filter '*.ttf' -Recurse) {
+			$dest = Join-Path $fontDir $ttf.Name
+			Copy-Item -LiteralPath $ttf.FullName -Destination $dest -Force
+			New-ItemProperty -Path $regKey -Name "$($ttf.BaseName) (TrueType)" -Value $dest -PropertyType String -Force | Out-Null
+		}
+		Write-Host '    installed; apps already open pick it up after a restart'
+	} finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
+}
+
+# windows/terminal.json over Windows Terminal's own settings.json, plus the
+# Catppuccin schemes generated from the Ghostty theme files, so both
+# terminals share one palette. Merged rather than linked because Terminal
+# rewrites the file; jq's * keeps every key only set locally (its profile
+# list). The jq filter lives in a file: 5.1 strips embedded double quotes
+# from native arguments.
+Invoke-Step 'Configuring Windows Terminal' {
+	$settings = Join-Path $env:LOCALAPPDATA 'Packages\Microsoft.WindowsTerminal_8wekyb3d8bbwe\LocalState\settings.json'
+	if (-not (Test-Path (Split-Path -Parent $settings))) { Write-Warning 'Windows Terminal not installed; skipping.'; return }
+	if (-not (Test-Path $settings)) { Write-Utf8File $settings '{}' }
+	$names = 'black', 'red', 'green', 'yellow', 'blue', 'purple', 'cyan', 'white',
+	'brightBlack', 'brightRed', 'brightGreen', 'brightYellow', 'brightBlue', 'brightPurple', 'brightCyan', 'brightWhite'
+	$keys = @{ 'background' = 'background'; 'foreground' = 'foreground'; 'cursor-color' = 'cursorColor'; 'selection-background' = 'selectionBackground' }
+	$themes = Join-Path $Repo 'Library\Application Support\com.mitchellh.ghostty\themes'
+	$schemes = foreach ($file in Get-ChildItem $themes -Filter 'catppuccin-*.conf') {
+		$scheme = [ordered]@{ name = (Get-Culture).TextInfo.ToTitleCase(($file.BaseName -replace '-', ' ')) }
+		foreach ($line in Get-Content $file.FullName) {
+			if ($line -match '^palette\s*=\s*(\d+)=#?([0-9a-fA-F]{6})') { $scheme[$names[[int]$Matches[1]]] = "#$($Matches[2])" }
+			elseif ($line -match '^([a-z-]+)\s*=\s*#?([0-9a-fA-F]{6})\s*$' -and $keys.ContainsKey($Matches[1])) { $scheme[$keys[$Matches[1]]] = "#$($Matches[2])" }
+		}
+		[pscustomobject]$scheme
+	}
+	$tmp = Join-Path $env:TEMP "wt-$([guid]::NewGuid())"
+	New-Item -ItemType Directory -Force -Path $tmp | Out-Null
+	try {
+		$schemesFile = Join-Path $tmp 'schemes.json'
+		Write-Utf8File $schemesFile (ConvertTo-Json -InputObject @($schemes) -Depth 3)
+		$filter = Join-Path $tmp 'merge.jq'
+		Write-Utf8File $filter '(.[0] * (.[1] | del(.["$comment"]))) | .schemes = ([(.schemes // [])[] | select(.name as $n | ($new[0] | map(.name) | index($n)) == null)] + $new[0])'
+		$merged = jq -s --slurpfile new $schemesFile -f $filter $settings (Join-Path $Repo 'windows\terminal.json')
+		if ($LASTEXITCODE -ne 0) { throw 'jq failed to merge Windows Terminal settings (does settings.json have comments?)' }
+		$text = ($merged -join "`n") + "`n"
+		if ($text -ne [IO.File]::ReadAllText($settings)) {
+			Copy-Item -LiteralPath $settings -Destination "$settings.bak" -Force
+			Write-Utf8File $settings $text
+			Write-Host '    merged windows/terminal.json and the Catppuccin schemes'
+		}
+	} finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
+}
+
+# The Brewfile's vscode lines, through the same helper script/update uses, so
+# one list (and one installer) serves both.
+Invoke-Step 'Installing VS Code extensions' {
+	$bash = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
+	if (-not (Test-Command 'code')) { Write-Warning 'VS Code not on PATH; skipping.'; return }
+	& $bash -c '. "$1/lib/profile" && dotfiles_vscode_extensions "$1"' bash ($Repo -replace '\\', '/')
+	if ($LASTEXITCODE -ne 0) { throw "installing extensions exited $LASTEXITCODE" }
+}
+
+# The nightly `up`, like the Mac's launch agent: Git Bash runs script/update,
+# appending to a log. Only on AC power and after ten idle minutes, so it
+# never starts winget upgrades mid-game or drains the battery, and it runs
+# at the next chance when the laptop was asleep at 3 a.m. conhost --headless
+# keeps a console window from flashing up. Per-user, so no admin.
+Invoke-Step 'Scheduling the nightly update' {
+	$bash = Join-Path $env:ProgramFiles 'Git\bin\bash.exe'
+	$command = 'mkdir -p "$HOME/.local/state/dotfiles" && exec "$HOME/.files/script/update" >>"$HOME/.local/state/dotfiles/update.log" 2>&1'
+	$action = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless `"$bash`" -lc '$command'"
+	$trigger = New-ScheduledTaskTrigger -Daily -At 3am
+	$taskSettings = New-ScheduledTaskSettingsSet -StartWhenAvailable -RunOnlyIfIdle -IdleDuration (New-TimeSpan -Minutes 10) -IdleWaitTimeout (New-TimeSpan -Hours 4) -ExecutionTimeLimit (New-TimeSpan -Hours 2)
+	Register-ScheduledTask -TaskName 'dotfiles update' -Description 'Nightly script/update from ~/.files (windows/setup.ps1)' -Action $action -Trigger $trigger -Settings $taskSettings -Force | Out-Null
+	Write-Host '    daily at 3 a.m., on AC power and idle'
+}
+
 # mise's shims are how its Python, Node and Ruby reach a new terminal, and
 # winget doesn't put them on PATH. They go first in the user PATH: Windows'
 # own WindowsApps folder holds python.exe and python3.exe stubs that open the
