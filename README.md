@@ -109,7 +109,7 @@ ansible-playbook playbook.yml --tags dotfiles --ask-become-pass
 
 ## Windows
 
-Windows gets git and Claude Code only: no shell config, and no system settings. [`windows/setup.ps1`](windows/setup.ps1) installs the tools in [`winget.json`](winget.json) (gh, jq, yq, delta, mise, Vale and more) and symlinks `config.yml`'s `dotfiles_files_windows` and `dotfile_links_windows` into `%USERPROFILE%`. That covers `.gitconfig` plus [`.gitconfig.windows`](.gitconfig.windows), the global `CLAUDE.md`, preferences, commands, and skills. It also merges `claude/settings.json` into `~/.claude/settings.json`, so the hooks and status line run through Git Bash, and links the private `writing-style` skill once `gh` is signed in. It's idempotent, so rerun it after a change.
+Windows gets git, Claude Code, the apps in `winget.json`, and a per-user settings baseline, but no shell config. [`windows/setup.ps1`](windows/setup.ps1) installs the tools in [`winget.json`](winget.json) (gh, jq, yq, delta, mise, Vale and more) and symlinks `config.yml`'s `dotfiles_files_windows` and `dotfile_links_windows` into `%USERPROFILE%`. That covers `.gitconfig` plus [`.gitconfig.windows`](.gitconfig.windows), the global `CLAUDE.md`, preferences, commands, and skills. It also merges `claude/settings.json` into `~/.claude/settings.json`, so the hooks and status line run through Git Bash, and links the private `writing-style` skill once `gh` is signed in. It's idempotent, so rerun it after a change.
 
 1. Turn on Developer Mode: open `ms-settings:developers` from Win+R (it's under **Settings → System → Advanced** on recent Windows 11 builds). Without it, Windows only lets an administrator create symlinks.
 2. In 1Password, turn on **Settings → Developer → Use the SSH agent**. Git signs commits through `op-ssh-sign.exe` (from either the direct or the Microsoft Store install) and uses Windows OpenSSH, which reaches 1Password's agent.
@@ -124,7 +124,17 @@ Windows gets git and Claude Code only: no shell config, and no system settings. 
 
 `core.autocrlf=input` matters only for that first clone: after it, `.gitattributes` keeps the shell scripts on LF line endings, because Git Bash can't run them with CRLF.
 
-After the first run, use the same commands as on a Mac, from Git Bash. `script/setup` hands off to `setup.ps1` (`--work` and `--personal` are Mac-only), `script/update` runs `winget import` for new and newer packages alongside the mise, Claude plugin, and writing-style updates, and `script/doctor` checks the Windows links, `winget.json`, Developer Mode, the merged Claude Code settings, and the 1Password signer.
+After the first run, use the same commands as on a Mac, from Git Bash. `script/setup` hands off to `setup.ps1` (`--work` and `--personal` are Mac-only), `script/update` runs `winget import` for new and newer packages alongside the mise, Claude plugin, and writing-style updates, and `script/doctor` checks the Windows links, `winget.json`, Developer Mode, the merged Claude Code settings, the 1Password signer, and the baseline.
+
+The baseline is [`windows/baseline.ps1`](windows/baseline.ps1), which applies and checks `config.yml`'s `windows_registry` (privacy, ads, and gaming settings) and `windows_startup_disabled` (apps kept from starting at sign-in), and checks the machine-wide security settings it can't change without admin.
+
+### Gaming
+
+The baseline turns on Game Mode, turns off Game Bar's background recording and mouse acceleration, and keeps game launchers from starting at sign-in. [`.wslconfig`](.wslconfig) caps WSL's memory so a busy WSL session can't crowd out a game. The rest needs admin or lives in an app:
+
+- Run [`windows/gaming-admin.ps1`](windows/gaming-admin.ps1) once as admin, then reboot, for hardware-accelerated GPU scheduling.
+- On an ASUS laptop, [G-Helper](https://github.com/seerge/g-helper) (in `winget.json`) replaces Armoury Crate. Set Turbo on AC and Silent on battery, and auto refresh rate, so the panel runs at full speed plugged in.
+- `script/doctor` warns while either is off.
 
 ## GitHub Codespaces
 
