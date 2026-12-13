@@ -94,3 +94,21 @@ backup() {
 	! echo "$paths" | grep -E 'transcripts|history\.jsonl|\.jsonl$|^\.claude/projects/\*$|^\.claude$' ||
 		fail "backup_paths would include session transcripts or history"
 }
+
+@test "backup on Windows reads its password from 1Password, not the Keychain" {
+	command -v restic >/dev/null || skip "restic not installed"
+	restic init --quiet
+	stubs="$TMP/stubs"
+	mkdir -p "$stubs"
+	printf '#!/bin/sh\necho MINGW64_NT-10.0\n' >"$stubs/uname"
+	# A vault name with a space, to check restic gets the path as one argument.
+	# shellcheck disable=SC2016 # expands when the stub runs
+	printf '#!/bin/sh\n[ "$1 $2" = "read op://My Vault/backup/restic-password" ] && echo test-only\n' >"$stubs/op"
+	printf '#!/bin/sh\necho "security called" >&2; exit 1\n' >"$stubs/security"
+	chmod +x "$stubs"/*
+	run env -u RESTIC_PASSWORD PATH="$stubs:$PATH" HOME="$HOME_DIR" XDG_CONFIG_HOME="$TMP/config" XDG_STATE_HOME="$TMP/state" \
+		DOTFILES_BACKUP_REPOSITORY="$TMP/repo" DOTFILES_BACKUP_OP_ITEM="op://My Vault/backup" \
+		"$REPO_ROOT/script/backup"
+	[ "$status" -eq 0 ] || fail "exit $status: $output"
+	restic ls latest | grep -q '/.claude/plans/plan.md$' || fail "plans weren't backed up"
+}

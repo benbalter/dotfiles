@@ -39,8 +39,19 @@ die() {
 	exit 1
 }
 
-keychain() { # <account>: print that Keychain item's secret
-	security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$1" -w
+# Windows has no Keychain, so there each secret is read from 1Password at
+# run time, which needs the 1Password app unlocked.
+case $(uname -s) in
+	MINGW* | MSYS* | CYGWIN*) store=1password ;;
+	*) store=keychain ;;
+esac
+
+keychain() { # <account>: print that secret, from the Keychain or 1Password
+	if [ "$store" = keychain ]; then
+		security find-generic-password -s "$KEYCHAIN_SERVICE" -a "$1" -w
+	else
+		op read "$DOTFILES_BACKUP_OP_ITEM/$1"
+	fi
 }
 
 if [ -z "${DOTFILES_BACKUP_REPOSITORY:-}" ]; then
@@ -62,14 +73,22 @@ command -v restic >/dev/null || die "restic isn't installed (brew bundle install
 export RESTIC_REPOSITORY="$DOTFILES_BACKUP_REPOSITORY"
 # A command, not the password itself, so it never sits in the environment.
 # Tests point this at a fixed password instead of the Keychain.
-export RESTIC_PASSWORD_COMMAND="${DOTFILES_BACKUP_PASSWORD_COMMAND:-security find-generic-password -s $KEYCHAIN_SERVICE -a restic-password -w}"
+if [ "$store" = keychain ]; then
+	password_command="security find-generic-password -s $KEYCHAIN_SERVICE -a restic-password -w"
+else
+	[ -n "${DOTFILES_BACKUP_OP_ITEM:-}" ] ||
+		die "set DOTFILES_BACKUP_OP_ITEM in $DOTFILES_ENV_FILE to the 1Password item (op://<vault>/<item>)"
+	# restic splits this like a shell, and a vault name may have spaces.
+	password_command="op read \"$DOTFILES_BACKUP_OP_ITEM/restic-password\""
+fi
+export RESTIC_PASSWORD_COMMAND="${DOTFILES_BACKUP_PASSWORD_COMMAND:-$password_command}"
 
 load_s3_credentials() {
 	case "$RESTIC_REPOSITORY" in s3:*) ;; *) return 0 ;; esac
 	AWS_ACCESS_KEY_ID=$(keychain s3-access-key-id) ||
-		die "no S3 credentials in the Keychain (run script/backup --setup)"
+		die "no S3 credentials (run script/backup --setup)"
 	AWS_SECRET_ACCESS_KEY=$(keychain s3-secret-access-key) ||
-		die "no S3 credentials in the Keychain (run script/backup --setup)"
+		die "no S3 credentials (run script/backup --setup)"
 	export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY
 }
 
@@ -77,6 +96,7 @@ setup() {
 	[ -n "${DOTFILES_BACKUP_OP_ITEM:-}" ] ||
 		die "set DOTFILES_BACKUP_OP_ITEM in ~/.config/dotfiles/env to the 1Password item (op://<vault>/<item>)"
 	for field in restic-password s3-access-key-id s3-secret-access-key; do
+		[ "$store" = keychain ] || break
 		case "$field" in s3-*) case "$RESTIC_REPOSITORY" in s3:*) ;; *) continue ;; esac ;; esac
 		value=$(op read "$DOTFILES_BACKUP_OP_ITEM/$field") ||
 			die "couldn't read $field from $DOTFILES_BACKUP_OP_ITEM"
