@@ -132,7 +132,7 @@ The baseline is [`windows/baseline.ps1`](windows/baseline.ps1), which applies an
 
 The baseline turns on Game Mode, turns off Game Bar's background recording and mouse acceleration, and keeps game launchers from starting at sign-in. [`.wslconfig`](.wslconfig) caps WSL's memory so a busy WSL session can't crowd out a game. The rest needs admin or lives in an app:
 
-- Run [`windows/gaming-admin.ps1`](windows/gaming-admin.ps1) once as admin, then reboot, for hardware-accelerated GPU scheduling.
+- From an admin PowerShell, run `powershell -ExecutionPolicy Bypass -File $HOME\.files\windows\gaming-admin.ps1` once, then reboot, for hardware-accelerated GPU scheduling.
 - On an ASUS laptop, [G-Helper](https://github.com/seerge/g-helper) (in `winget.json`) replaces Armoury Crate. Set Turbo on AC and Silent on battery, and auto refresh rate, so the panel runs at full speed plugged in.
 - `script/doctor` warns while either is off.
 

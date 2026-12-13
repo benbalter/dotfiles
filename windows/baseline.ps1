@@ -138,7 +138,7 @@ if ($sb -eq 1) { Write-Ok 'Secure Boot on' } else { Write-Fail 'Secure Boot off 
 # G-Helper sets the plugged-in power mode. Warnings, not FAILs: neither is
 # a security problem.
 if ((Get-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' HwSchMode) -eq 2) { Write-Ok 'hardware-accelerated GPU scheduling on' }
-else { Write-Warn 'hardware-accelerated GPU scheduling not on (run windows/gaming-admin.ps1 as admin, then reboot)' }
+else { Write-Warn 'hardware-accelerated GPU scheduling not on (run windows/gaming-admin.ps1 from an admin PowerShell with -ExecutionPolicy Bypass, then reboot)' }
 # Windows' power mode when plugged in. "Best performance" is this overlay;
 # "Best power efficiency" throttled games even on AC.
 $bestPerformance = 'ded574b5-45a0-4f42-8737-46345c09c238'
