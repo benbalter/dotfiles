@@ -235,6 +235,11 @@ if command -v winget >/dev/null && [ -f winget.json ]; then
 	echo "==> Updating winget packages..."
 	step winget import --import-file winget.json --accept-package-agreements \
 		--accept-source-agreements --disable-interactivity
+	# The Brewfile's vscode lines, which brew bundle installs on the Mac.
+	echo "==> Installing any new VS Code extensions..."
+	dotfiles_vscode_extensions "$PWD"
+	# winget upgrades re-add the desktop shortcuts setup.ps1 cleared.
+	step powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$PWD/windows/clean-desktop.ps1")"
 fi
 
 # Terminal only: headless, mas can hang on an App Store sign-in prompt and

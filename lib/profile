@@ -90,10 +90,14 @@ dotfiles_mise_skip() {
 # which drops that variable, and VS Code's CLI ignores its system-certificate
 # settings, so every extension fails on the proxy's self-signed chain. Once
 # they're installed here, bundle finds them and moves on. Failures are left
-# for bundle to report.
+# for bundle to report. Windows has no brew bundle at all, so there this is
+# the only thing installing them (from script/update and windows/setup.ps1).
 # Usage: dotfiles_vscode_extensions <dotfiles root>
 dotfiles_vscode_extensions() {
-	[ -n "${NODE_EXTRA_CA_CERTS:-}" ] || return 0
+	case $(uname -s) in
+		MINGW* | MSYS* | CYGWIN*) ;;
+		*) [ -n "${NODE_EXTRA_CA_CERTS:-}" ] || return 0 ;;
+	esac
 	_code=$(command -v code || echo /opt/homebrew/bin/code)
 	[ -x "$_code" ] || return 0
 	# || true: callers run under set -e and pipefail, so a failing `code` here

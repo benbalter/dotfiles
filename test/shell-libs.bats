@@ -245,6 +245,21 @@ EOF
 	[ "$calls" = "--install-extension need.one --install-extension need.two" ] || fail "$calls"
 }
 
+@test "dotfiles_vscode_extensions installs on Windows without a proxy CA" {
+	# Windows has no brew bundle, so the helper is the only installer there.
+	home=$(mktemp -d) root=$(mktemp -d) bin=$(mktemp -d)
+	printf "vscode 'need.one'\n" >"$root/Brewfile"
+	# shellcheck disable=SC2016 # the stubs expand $1 and $@, not this shell
+	printf '#!/bin/sh\n[ "$1" = --list-extensions ] && exit 0\necho "$@" >>"%s/calls"\n' "$root" >"$bin/code"
+	printf '#!/bin/sh\necho MINGW64_NT-10.0\n' >"$bin/uname"
+	chmod +x "$bin/code" "$bin/uname"
+	run env -i HOME="$home" PATH="$bin:$PATH" sh -c ". '$REPO_ROOT/lib/profile'; dotfiles_vscode_extensions '$root'"
+	calls=$(cat "$root/calls" 2>/dev/null || true)
+	rm -rf "$home" "$root" "$bin"
+	[ "$status" -eq 0 ] || fail "$output"
+	[ "$calls" = "--install-extension need.one" ] || fail "calls: $calls"
+}
+
 @test "dotfiles_vscode_extensions survives a failing code under set -e" {
 	# script/update calls it under set -eu and pipefail; a failing `code`
 	# used to abort the rest of the nightly run.
