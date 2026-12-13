@@ -308,7 +308,8 @@ windows_registry:
 # Startup apps page, so nothing is uninstalled and each still opens when
 # launched. `run` is a value-name prefix in HKCU's Run key (Edge's carries
 # a per-install hash); `task` is a Store app's startup task, as
-# <package family>\<task id>. windows/baseline.ps1 applies and checks them.
+# <package family>\<task id>; `folder` is a shortcut in the user's Startup
+# folder. windows/baseline.ps1 applies and checks them.
 # Launchers start themselves to check for updates, which competes with
 # whatever's being played.
 windows_startup_disabled:
@@ -317,6 +318,37 @@ windows_startup_disabled:
   - run: Teams
   - task: MSTeams_8wekyb3d8bbwe\TeamsTfwStartupTask
   - run: MicrosoftEdgeAutoLaunch_
+  # Docker Desktop boots its Linux VM at sign-in and holds that memory.
+  - run: Docker Desktop
+  - run: com.squirrel.slack.slack
+  - folder: Ollama.lnk
+  # Helpers with nothing to do all day: Office's hub, Intel's graphics
+  # control panel, and MyASUS's mouse agent.
+  - task: Microsoft.MicrosoftOfficeHub_8wekyb3d8bbwe\WebViewHostStartupId
+  - task: AppUp.IntelGraphicsExperience_8j3eq9eme6ctt\GCPStartupId
+  - task: B9ECED6F.ASUSPCAssistant_qmba6cd70vzyy\AsusMouseAgent
+
+# ASUS services left running after Armoury Crate was removed, disabled by
+# windows/admin.ps1 (services need admin) and checked by baseline.ps1. It's
+# G-Helper's own "Stop services" list (app/Helpers/AsusService.cs), minus
+# AsusPTPService, which G-Helper also leaves alone: the touchpad needs it.
+# With G-Helper running, it handles the Fn keys ASUSOptimization did.
+# Services missing on a machine (any non-ASUS PC) are skipped.
+windows_services_disabled:
+  - ArmouryCrateControlInterface
+  - ArmouryCrateProArtService
+  - AsHidService
+  - ASUSOptimization
+  - AsusAppService
+  - ASUSLinkNear
+  - ASUSLinkRemote
+  - ASUSSoftwareManager
+  - ASUSLiveUpdateAgent
+  - ASUSSwitch
+  - ASUSSystemAnalysis
+  - ASUSSystemDiagnosis
+  - ASUSXGMobileService
+  - AsusCertService
 
 # Linked on a personal Mac, but written as a regular file on a work Mac, with
 # machine-only values from ~/.config/dotfiles/env filled in: the values can't

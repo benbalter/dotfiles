@@ -1,7 +1,8 @@
 {
-  "$comment": "Merged into %APPDATA%\\GHelper\\config.json by windows/setup.ps1. G-Helper replaces ASUS Armoury Crate. Modes per power source (performance_<PowerLineStatus>: 0 on battery, 1 plugged in; 0 Balanced, 1 Turbo, 2 Silent), from app/Mode/Modes.cs and Program.PerformanceKey(): Turbo plugged in, which also sets Windows' Best performance power mode, and Silent on battery. screen_auto: 60 Hz on battery, the panel's max plugged in. gpu_auto: Optimized GPU mode, the NVIDIA GPU off on battery.",
+  "$comment": "Merged into %APPDATA%\\GHelper\\config.json by windows/setup.ps1. G-Helper replaces ASUS Armoury Crate. Modes per power source (performance_<PowerLineStatus>: 0 on battery, 1 plugged in; 0 Balanced, 1 Turbo, 2 Silent), from app/Mode/Modes.cs and Program.PerformanceKey(): Turbo plugged in, which also sets Windows' Best performance power mode, and Silent on battery. screen_auto: 60 Hz on battery, the panel's max plugged in. gpu_auto: Optimized GPU mode, the NVIDIA GPU off on battery. charge_limit: stop charging at 80%, since a gaming laptop sits plugged in for hours and holding 100% wears the battery fastest.",
   "performance_1": 1,
   "performance_0": 2,
   "screen_auto": 1,
-  "gpu_auto": 1
+  "gpu_auto": 1,
+  "charge_limit": 80
 }

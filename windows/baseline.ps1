@@ -88,6 +88,18 @@ foreach ($s in $startup) {
 				Write-Output "Kept $name from starting at sign-in"
 			} else { Write-Fail "$name starts at sign-in (script/setup)" }
 		}
+	} elseif ($s.PSObject.Properties['folder']) {
+		# Same 03 marker, in StartupApproved\StartupFolder.
+		$folderKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder'
+		if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) $s.folder))) { continue }
+		$bytes = Get-RegValue $folderKey $s.folder
+		if ($bytes -and $bytes[0] -eq 3) {
+			if (-not $Apply) { Write-Ok "$($s.folder) doesn't start at sign-in" }
+		} elseif ($Apply) {
+			if (-not (Test-Path $folderKey)) { New-Item -Path $folderKey -Force | Out-Null }
+			New-ItemProperty -Path $folderKey -Name $s.folder -Value ([byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) -PropertyType Binary -Force | Out-Null
+			Write-Output "Kept $($s.folder) from starting at sign-in"
+		} else { Write-Fail "$($s.folder) starts at sign-in (script/setup)" }
 	} else {
 		$taskKey = Join-Path $taskRoot $s.task
 		if (-not (Test-Path $taskKey)) { continue }
@@ -133,6 +145,14 @@ switch ($bl) {
 
 $sb = Get-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' UEFISecureBootEnabled
 if ($sb -eq 1) { Write-Ok 'Secure Boot on' } else { Write-Fail 'Secure Boot off (turn it on in the UEFI setup)' }
+
+# config.yml's windows_services_disabled: admin.ps1 disables them, since
+# services need admin; here they're only checked. A warning, not a FAIL:
+# a running ASUS service costs memory, not security.
+$services = yq -r '.windows_services_disabled[]' (Join-Path $Repo 'config.yml')
+$enabled = @(Get-Service -Name $services -ErrorAction SilentlyContinue | Where-Object { $_.StartType -ne 'Disabled' } | ForEach-Object Name)
+if ($enabled.Count -eq 0) { Write-Ok 'ASUS background services disabled (or absent)' }
+else { Write-Warn "services still enabled: $($enabled -join ', ') (run windows/admin.ps1 as admin)" }
 
 # Gaming, machine-wide: windows/admin.ps1 sets HAGS (admin), and
 # G-Helper sets the plugged-in power mode. Warnings, not FAILs: neither is

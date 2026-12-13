@@ -17,11 +17,13 @@
     app it doesn't trust from writing to Documents and Desktop, PowerShell
     included, and does it silently: New-Item returned nothing and created
     nothing. Allowing the two PowerShells (and nothing else) lets setup.ps1
-    write the profile stubs and clean-desktop.ps1 recycle shortcuts, while
+    write the profile stubs and tidy.ps1 recycle shortcuts, while
     the protection stays on for every other app.
   - Installers put shortcuts on the Public desktop, which only admins can
-    change, so clean-desktop.ps1 couldn't remove them from the nightly run.
+    change, so tidy.ps1 couldn't remove them from the nightly run.
     Granting the signed-in user Modify on that one folder fixes that.
+  - config.yml's windows_services_disabled: ASUS services left after
+    Armoury Crate, stopped and disabled. Missing ones are skipped.
 #>
 [CmdletBinding()]
 param()
@@ -56,3 +58,14 @@ $rule = New-Object Security.AccessControl.FileSystemAccessRule($identity.Name, '
 $acl.AddAccessRule($rule)
 Set-Acl -Path $public -AclObject $acl
 Write-Output "$($identity.Name) can now manage $public"
+
+$repo = Split-Path -Parent $PSScriptRoot
+$links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
+if ($env:Path -notlike "*$links*") { $env:Path = "$links;$env:Path" }
+foreach ($name in (yq -r '.windows_services_disabled[]' (Join-Path $repo 'config.yml'))) {
+	$service = Get-Service -Name $name -ErrorAction SilentlyContinue
+	if (-not $service) { continue }
+	if ($service.Status -ne 'Stopped') { Stop-Service -Name $name -Force -ErrorAction SilentlyContinue }
+	Set-Service -Name $name -StartupType Disabled
+	Write-Output "Disabled $name"
+}
