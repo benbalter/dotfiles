@@ -118,7 +118,7 @@ dotfile_links_common:
 
 dotfiles_files: "{{ dotfiles_files_common + dotfiles_files_macos }}"
 
-# Dotfiles symlinked into %USERPROFILE% on Windows by script/setup.ps1, which
+# Dotfiles symlinked into %USERPROFILE% on Windows by windows/setup.ps1, which
 # reads these two lists with yq. Git and Claude Code only: the shell config,
 # Ghostty and OpenCode don't apply there, and paste-draft needs macOS.
 dotfiles_files_windows:
@@ -162,7 +162,7 @@ dotfile_links_windows:
     dest: AppData/Roaming/Code/User/mcp.json
 
 # Windows' counterpart of macos_defaults.user: per-user (HKCU) registry
-# DWORDs, so applying them needs no admin. script/windows-baseline.ps1 writes
+# DWORDs, so applying them needs no admin. windows/baseline.ps1 writes
 # them (from setup.ps1) and checks them (from script/doctor). Mostly ads,
 # "suggestions" and data collection that Windows turns on by default.
 windows_registry:

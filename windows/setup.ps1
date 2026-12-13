@@ -201,11 +201,40 @@ Invoke-Step 'Linking the writing-style skill' {
 # config.yml's windows_registry: per-user privacy settings, no admin needed.
 # script/doctor runs the same script without -Apply to check them.
 Invoke-Step 'Applying the privacy baseline' {
-	& (Join-Path $PSScriptRoot 'windows-baseline.ps1') -Apply
+	& (Join-Path $PSScriptRoot 'baseline.ps1') -Apply
+}
+
+# mise's shims are how its Python, Node and Ruby reach a new terminal, and
+# winget doesn't put them on PATH. They go first in the user PATH: Windows'
+# own WindowsApps folder holds python.exe and python3.exe stubs that open the
+# Microsoft Store, and with it ahead, `python` never reached mise's 3.15.
+# Written to the registry as REG_EXPAND_SZ (.NET's SetEnvironmentVariable
+# would flatten any %VAR% entries to REG_SZ), then broadcast so Explorer and
+# the terminals it starts see the change without a sign-out.
+function Set-MiseShimsFirst {
+	$shims = Join-Path $env:LOCALAPPDATA 'mise\shims'
+	$key = Get-Item 'HKCU:\Environment'
+	$raw = [string]$key.GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+	$rest = @($raw -split ';' | Where-Object { $_ -and ([Environment]::ExpandEnvironmentVariables($_) -ne $shims) })
+	$new = (@($shims) + $rest) -join ';'
+	if ($new -eq $raw) { Write-Host '    mise shims already first in PATH'; return }
+	Set-ItemProperty -Path 'HKCU:\Environment' -Name Path -Value $new -Type ExpandString
+	if (-not ('Dotfiles.Env' -as [type])) {
+		Add-Type -Namespace Dotfiles -Name Env -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)]
+public static extern System.IntPtr SendMessageTimeout(System.IntPtr hWnd, uint Msg, System.UIntPtr wParam, string lParam, uint fuFlags, uint uTimeout, out System.UIntPtr lpdwResult);
+'@
+	}
+	$result = [UIntPtr]::Zero
+	# HWND_BROADCAST, WM_SETTINGCHANGE, SMTO_ABORTIFHUNG, 5 seconds.
+	[Dotfiles.Env]::SendMessageTimeout([IntPtr]0xffff, 0x1A, [UIntPtr]::Zero, 'Environment', 2, 5000, [ref]$result) | Out-Null
+	$env:Path = "$shims;$env:Path"
+	Write-Host "    put $shims first in the user PATH"
 }
 
 # Some of config.toml's tools may not build on Windows; report, don't stop.
 if (Test-Command 'mise') {
+	Invoke-Step 'Putting mise shims on PATH' { Set-MiseShimsFirst }
 	Invoke-Step 'Installing mise tools' {
 		mise install
 		if ($LASTEXITCODE -ne 0) { throw "mise install exited $LASTEXITCODE" }

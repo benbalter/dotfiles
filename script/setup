@@ -8,7 +8,7 @@ set -eu
 # `setup` alias both exec this from wherever the caller happens to be.
 cd "$(dirname "$0")/.."
 
-# Windows has no playbook: script/setup.ps1 sets up git and Claude Code
+# Windows has no playbook: windows/setup.ps1 sets up git and Claude Code
 # there, and this hands off to it so `script/setup` is the one command on
 # every OS. Git Bash (Git for Windows, and Claude Code's Bash tool) reports
 # MINGW. The machine profile is Mac-only, so --work and --personal are
@@ -21,7 +21,7 @@ case $(uname -s) in
 				exit 1
 				;;
 		esac
-		exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File script/setup.ps1 "$@"
+		exec powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/setup.ps1 "$@"
 		;;
 esac
 

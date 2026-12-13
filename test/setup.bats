@@ -139,7 +139,7 @@ run_setup_windows() {
 @test "on Windows, setup hands off to setup.ps1 and passes its flags on" {
 	run_setup_windows -SkipPackages
 	[ "$status" -eq 0 ] || fail "exit $status: $output"
-	[ "$(cat "$LOG")" = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File script/setup.ps1 -SkipPackages" ] ||
+	[ "$(cat "$LOG")" = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File windows/setup.ps1 -SkipPackages" ] ||
 		fail "ran: $(cat "$LOG")"
 }
 

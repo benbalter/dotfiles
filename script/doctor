@@ -29,7 +29,7 @@ bad() {
 }
 warn() { echo "  warn  $1"; }
 
-# Windows (Git Bash): script/setup.ps1 links its own lists and installs
+# Windows (Git Bash): windows/setup.ps1 links its own lists and installs
 # winget.json rather than the Brewfile. winget's aliases and mise's shims live
 # under %LOCALAPPDATA%, which a Git Bash started before setup isn't given, and
 # jq writes CRLF there unless passed -b.
@@ -296,7 +296,7 @@ if command -v mise >/dev/null; then
 	fi
 fi
 
-# What script/setup.ps1 sets outside the dotfile links, so drift there shows
+# What windows/setup.ps1 sets outside the dotfile links, so drift there shows
 # up here rather than as a hook that quietly stops running.
 if [ -n "$windows" ]; then
 	echo "==> Windows"
@@ -329,6 +329,14 @@ if [ -n "$windows" ]; then
 	else
 		bad "gpg.ssh.program $signer doesn't exist (script/setup)"
 	fi
+	# config.yml's windows_registry baseline plus the machine-wide security
+	# checks. The script prints doctor-style lines and exits with its FAIL
+	# count, so add that to ours rather than reimplementing the checks here.
+	echo "==> Windows baseline"
+	baseline_fails=0
+	powershell.exe -NoProfile -ExecutionPolicy Bypass -File "$(cygpath -w "$DOTFILES_ROOT/windows/baseline.ps1")" | tr -d '\r' ||
+		baseline_fails=$?
+	problems=$((problems + baseline_fails))
 fi
 
 # script/backup records each successful run; it runs nightly with the update,

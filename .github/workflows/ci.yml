@@ -368,7 +368,7 @@ jobs:
           git -C "$repo" init -q
           git -C "$repo" -c core.pager=cat commit -q --allow-empty -m test
 
-  # script/setup.ps1 on Windows PowerShell 5.1, the version every Windows
+  # windows/setup.ps1 on Windows PowerShell 5.1, the version every Windows
   # machine has. The runner is an administrator, so symlinks work without
   # Developer Mode. Its image ships jq but not yq, so yq comes from
   # Chocolatey (mikefarah's, which setup.ps1's expressions need), and
@@ -399,11 +399,11 @@ jobs:
         run: choco install yq -y --no-progress
 
       - name: Run setup.ps1
-        run: script\setup.ps1 -SkipPackages
+        run: windows\setup.ps1 -SkipPackages
 
       # A second run must leave the first one's links alone: no .bak files.
       - name: Re-run setup.ps1
-        run: script\setup.ps1 -SkipPackages
+        run: windows\setup.ps1 -SkipPackages
 
       - name: Verify links and merged settings
         run: |

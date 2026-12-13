@@ -158,7 +158,7 @@
 # Windows-only settings, the counterpart of .gitconfig.macos: 1Password
 # signing, Windows OpenSSH (which can reach 1Password's agent pipe; Git's
 # bundled ssh can't) and gh as the GitHub credential helper. Only
-# script/setup.ps1 links it, so it's missing (and skipped) everywhere else.
+# windows/setup.ps1 links it, so it's missing (and skipped) everywhere else.
 [include]
 	path = ~/.gitconfig.windows
 

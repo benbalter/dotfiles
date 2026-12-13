@@ -1,5 +1,5 @@
 # Windows-only git settings, linked to ~/.gitconfig.windows by
-# script/setup.ps1 and [include]d by .gitconfig. The counterpart of
+# windows/setup.ps1 and [include]d by .gitconfig. The counterpart of
 # .gitconfig.macos.
 
 # Git Credential Manager (bundled with Git for Windows) for other hosts, and
