@@ -41,7 +41,7 @@
 	hyperlinks-file-link-format = "vscode://file{path}:{line}"
 
 # Hooks copied into every new clone; see the pre-commit hook for why this
-# isn't a global core.hooksPath. Gitleaks is a macOS (Brewfile) tool, so this
-# lives here rather than in .gitconfig.
+# isn't a global core.hooksPath. Here and in .gitconfig.windows rather than
+# .gitconfig, because install.sh doesn't link the template on Linux.
 [init]
 	templateDir = ~/.config/git/template

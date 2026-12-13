@@ -170,6 +170,12 @@
           "PackageIdentifier": "ajeetdsouza.zoxide"
         },
         {
+          "PackageIdentifier": "Gitleaks.Gitleaks"
+        },
+        {
+          "PackageIdentifier": "Starship.Starship"
+        },
+        {
           "PackageIdentifier": "Starship.Starship"
         },
         {

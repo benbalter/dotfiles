@@ -132,7 +132,11 @@ dotfiles_files_windows:
   - .config/git/allowed_signers
   - .config/git/attributes
   - .config/git/ignore
+  # init.templateDir in .gitconfig.windows: the gitleaks pre-commit hook
+  - .config/git/template
   - .config/mise/config.toml
+  # windows/profile.ps1 starts starship
+  - .config/starship.toml
   # WSL 2's VM memory cap
   - .wslconfig
 

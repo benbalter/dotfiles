@@ -41,3 +41,8 @@
 [delta]
 	hyperlinks = true
 	hyperlinks-file-link-format = "vscode://file/{path}:{line}"
+
+# Hooks copied into every new clone, as on the Mac; see the pre-commit hook
+# for why this isn't a global core.hooksPath. winget.json installs gitleaks.
+[init]
+	templateDir = ~/.config/git/template
