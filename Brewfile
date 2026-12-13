@@ -46,6 +46,9 @@ brew 'exiftool'
 brew 'eza'
 # Play, record, convert, and stream select audio and video codecs
 brew 'ffmpeg'
+# Font editor and converter for outline and bitmap fonts (command line; the
+# fontforge-app GUI cask is disabled for failing Gatekeeper)
+brew 'fontforge'
 # Clone of cat(1) with syntax highlighting and Git integration
 brew 'bat'
 # Simple, fast and user-friendly alternative to find
@@ -195,8 +198,6 @@ cask 'elgato-stream-deck'
 # Launcher for *Epic Games* games
 cask 'epic-games'
 cask 'font-hack-nerd-font'
-# Font editor and converter for outline and bitmap fonts
-cask 'fontforge-app'
 # Command-line interface for Google Cloud
 cask 'gcloud-cli'
 # Terminal emulator that uses platform-native UI and GPU acceleration

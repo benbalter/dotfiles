@@ -93,6 +93,7 @@ brew ocrmypdf
 brew tesseract-lang
 brew pdftk-java
 brew ghostscript
+brew fontforge
 
 # Media conversion. exiftool stays: the media-privacy-pass skill needs it to
 # strip metadata before a screenshot goes anywhere public.
