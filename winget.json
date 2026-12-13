@@ -137,6 +137,12 @@
           "PackageIdentifier": "OBSProject.OBSStudio"
         },
         {
+          "PackageIdentifier": "Intel.PresentMon"
+        },
+        {
+          "PackageIdentifier": "REALiX.HWiNFO"
+        },
+        {
           "PackageIdentifier": "ImageMagick.ImageMagick"
         },
         {
