@@ -1,0 +1,9 @@
+# WSL 2's VM settings, linked to %UserProfile%\.wslconfig by windows/setup.ps1.
+# Keys: https://learn.microsoft.com/windows/wsl/wsl-config#wslconfig
+# Applies after `wsl --shutdown` (or about 8 seconds after the last WSL
+# window closes).
+[wsl2]
+# The default is half of Windows' RAM, which a busy WSL session (mise
+# builds, Docker) can hold onto while a game wants it. Cached memory is
+# already handed back by default (experimental.autoMemoryReclaim=dropCache).
+memory=6GB

@@ -132,6 +132,8 @@ dotfiles_files_windows:
   - .config/git/attributes
   - .config/git/ignore
   - .config/mise/config.toml
+  # WSL 2's VM memory cap
+  - .wslconfig
 
 dotfile_links_windows:
   - src: claude/CLAUDE.md
