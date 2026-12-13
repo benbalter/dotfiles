@@ -192,7 +192,11 @@ cask 'docker-desktop'
 cask 'elgato-control-center'
 # Assign keys, and then decorate and label them
 cask 'elgato-stream-deck'
+# Launcher for *Epic Games* games
+cask 'epic-games'
 cask 'font-hack-nerd-font'
+# Font editor and converter for outline and bitmap fonts
+cask 'fontforge-app'
 # Command-line interface for Google Cloud
 cask 'gcloud-cli'
 # Terminal emulator that uses platform-native UI and GPU acceleration
@@ -221,8 +225,12 @@ cask 'languagetool-desktop'
 cask 'lulu'
 # Intercept, modify, replay, save HTTP/S traffic
 cask 'mitmproxy'
+# Unofficial desktop client for F1 TV
+cask 'multiviewer'
 # Toggle mute, video, record, share, and leave a meeting in a call app
 cask 'mutedeck'
+# Open-source software for live streaming and screen recording
+cask 'obs'
 # Get up and running with large language models locally
 cask 'ollama-app'
 # Local-first alternative to Logitech Options+ for HID++ devices
@@ -253,8 +261,12 @@ cask 'textream'
 cask 'thaw'
 # Mutes your keyboard while you type
 cask 'unclack'
+# Management tool for Unity
+cask 'unity-hub'
 # Open-source code editor
 cask 'visual-studio-code'
+# Open-source code editor
+cask 'visual-studio-code@insiders'
 # Menu bar app for USB-C cable diagnostics
 cask 'whatcable'
 # Full-featured companion app to the YubiKey
