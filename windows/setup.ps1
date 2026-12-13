@@ -249,8 +249,8 @@ Invoke-Step 'Writing the PowerShell profile stubs' {
 
 # Installers and winget upgrades keep adding desktop shortcuts; everything
 # they point to is in Start. script/update runs the same script nightly.
-Invoke-Step 'Clearing desktop shortcuts' {
-	& (Join-Path $PSScriptRoot 'clean-desktop.ps1')
+Invoke-Step 'Tidying the desktop and Downloads' {
+	& (Join-Path $PSScriptRoot 'tidy.ps1')
 }
 
 # Ghostty's font. Not in winget, so it comes from the Nerd Fonts release and
