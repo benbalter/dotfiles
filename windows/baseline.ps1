@@ -134,11 +134,11 @@ switch ($bl) {
 $sb = Get-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' UEFISecureBootEnabled
 if ($sb -eq 1) { Write-Ok 'Secure Boot on' } else { Write-Fail 'Secure Boot off (turn it on in the UEFI setup)' }
 
-# Gaming, machine-wide: windows/gaming-admin.ps1 sets HAGS (admin), and
+# Gaming, machine-wide: windows/admin.ps1 sets HAGS (admin), and
 # G-Helper sets the plugged-in power mode. Warnings, not FAILs: neither is
 # a security problem.
 if ((Get-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\GraphicsDrivers' HwSchMode) -eq 2) { Write-Ok 'hardware-accelerated GPU scheduling on' }
-else { Write-Warn 'hardware-accelerated GPU scheduling not on (run windows/gaming-admin.ps1 from an admin PowerShell with -ExecutionPolicy Bypass, then reboot)' }
+else { Write-Warn 'hardware-accelerated GPU scheduling not on (run windows/admin.ps1 from an admin PowerShell with -ExecutionPolicy Bypass, then reboot)' }
 # Windows' power mode when plugged in. "Best performance" is this overlay;
 # "Best power efficiency" throttled games even on AC.
 $bestPerformance = 'ded574b5-45a0-4f42-8737-46345c09c238'
