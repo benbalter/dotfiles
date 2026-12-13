@@ -565,6 +565,23 @@ macos_defaults:
       key: WebKitStorageBlockingPolicy
       type: integer
       value: 1
+    # Opening a "safe" download runs it without asking, and a full URL makes a
+    # lookalike domain easier to spot than Safari's host-only default.
+    - name: Safari don't open downloads automatically
+      domain: com.apple.Safari
+      key: AutoOpenSafeDownloads
+      type: bool
+      value: false
+    - name: Safari show full website address
+      domain: com.apple.Safari
+      key: ShowFullURLInSmartSearchField
+      type: bool
+      value: true
+    - name: Safari show status bar
+      domain: com.apple.Safari
+      key: ShowOverlayStatusBar
+      type: bool
+      value: true
     - name: Screenshot location
       domain: com.apple.screencapture
       key: location
@@ -858,6 +875,13 @@ macos_security_settings:
     check: defaults read '/Library/Application Support/CrashReporter/DiagnosticMessagesHistory' ThirdPartyDataSubmit
     expect: "^0$"
     set: defaults write '/Library/Application Support/CrashReporter/DiagnosticMessagesHistory' ThirdPartyDataSubmit -bool false
+  # mSCP's os_home_folders_secure: no folder in /Users that other accounts can
+  # read. Deleting an account leaves /Users/Deleted Users behind at 770.
+  - name: home folders private
+    check: find /Users -mindepth 1 -maxdepth 1 -type d ! -perm 700 ! -perm 711 ! -name Shared ! -name Guest
+    reject: "."
+    set: find /Users -mindepth 1 -maxdepth 1 -type d ! -perm 700 ! -perm 711 ! -name Shared ! -name Guest -exec chmod og-rwx {} +
+    hint: another account can read a folder in /Users
 
 # script/audit-baseline: audit this Mac against a baseline from NIST's macOS
 # Security Compliance Project (mSCP), whose rules map to CIS, read-only. mSCP
@@ -925,6 +949,15 @@ audit_baseline:
     os_safari_advertising_privacy_protection_enable:
       check: defaults read com.apple.Safari WebKitPreferences.privateClickMeasurementEnabled
       expect: "^1$"
+    os_safari_open_safe_downloads_disable:
+      check: defaults read com.apple.Safari AutoOpenSafeDownloads
+      expect: "^0$"
+    os_safari_show_full_website_address_enable:
+      check: defaults read com.apple.Safari ShowFullURLInSmartSearchField
+      expect: "^1$"
+    os_safari_show_status_bar_enabled:
+      check: defaults read com.apple.Safari ShowOverlayStatusBar
+      expect: "^1$"
   exceptions:
     system_settings_wake_network_access_disable: On so Find My can locate, lock or erase a sleeping Mac.
     "audit_*": BSM audit logs feed a security operations team; nobody reviews them on a personal Mac.
@@ -945,6 +978,11 @@ audit_baseline:
     system_settings_improve_assistive_voice_disable: MDM-only; this Mac's opt-outs are set in System Settings.
     system_settings_time_server_enforce: An MDM-only key; network time sync is on by default.
     system_settings_time_server_configure: MDM-only, and reading the server needs admin; network time sync is on by default.
+    "pwpolicy_account_lockout*": FileVault guards this Mac, and a password policy would also bind its second login, which is managed with a light touch.
+    pwpolicy_minimum_length_enforce: Same reason as the lockout rules.
+    os_password_hint_remove: Same light touch for the second login.
+    os_power_nap_disable: Power Nap keeps Find My and the nightly backup current while the Mac sleeps, like wake for network access.
+    os_unlock_active_user_session_disable: macOS's default lets an admin unlock another login's locked screen; the CIS value also swaps the lock screen for a SecurityAgent prompt.
 
 # Application Firewall policy. macOS defaults to auto-allowing any *downloaded*
 # signed (notarized) app to accept inbound connections, which quietly undoes
