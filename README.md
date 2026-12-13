@@ -109,7 +109,19 @@ ansible-playbook playbook.yml --tags dotfiles --ask-become-pass
 
 ## Windows
 
-Windows gets git, Claude Code, the apps in `winget.json`, and a per-user settings baseline, but no shell config. [`windows/setup.ps1`](windows/setup.ps1) installs the tools in [`winget.json`](winget.json) (gh, jq, yq, delta, mise, Vale and more) and symlinks `config.yml`'s `dotfiles_files_windows` and `dotfile_links_windows` into `%USERPROFILE%`. That covers `.gitconfig` plus [`.gitconfig.windows`](.gitconfig.windows), the global `CLAUDE.md`, preferences, commands, and skills. It also merges `claude/settings.json` into `~/.claude/settings.json`, so the hooks and status line run through Git Bash, and links the private `writing-style` skill once `gh` is signed in. It's idempotent, so rerun it after a change.
+Windows gets the apps in [`winget.json`](winget.json) (the Brewfile's counterpart), the same git and Claude Code config as the Mac, a PowerShell and Windows Terminal setup that matches the Mac's zsh and Ghostty, and a per-user settings baseline. [`windows/setup.ps1`](windows/setup.ps1) does all of it, and it's idempotent, so rerun it after a change:
+
+- Installs `winget.json` and puts mise's shims first on the user `PATH`, so `python`, `node` and the rest resolve to mise's versions rather than the Microsoft Store stubs.
+- Symlinks `config.yml`'s `dotfiles_files_windows` and `dotfile_links_windows` into `%USERPROFILE%`: `.gitconfig` plus [`.gitconfig.windows`](.gitconfig.windows), [`.wslconfig`](.wslconfig), the global `CLAUDE.md`, preferences, commands, and skills.
+- Merges `claude/settings.json` into `~/.claude/settings.json`, so the hooks and status line run through Git Bash, and links the private `writing-style` skill once `gh` is signed in.
+- Applies the baseline, [`windows/baseline.ps1`](windows/baseline.ps1): `config.yml`'s `windows_registry` (privacy, ads and gaming settings) and `windows_startup_disabled` (apps kept from starting at sign-in).
+- Writes `$PROFILE` stubs that load [`windows/profile.ps1`](windows/profile.ps1) (starship, zoxide and the git shorthand from `lib/aliases`), and sets the user's execution policy to RemoteSigned so it can load.
+- Merges [`windows/terminal.json`](windows/terminal.json) into Windows Terminal's settings, with Catppuccin schemes generated from the Ghostty themes, and installs Hack Nerd Font.
+- Installs the Brewfile's VS Code extensions.
+- On an ASUS laptop, configures [G-Helper](https://github.com/seerge/g-helper), which replaces Armoury Crate, from [`windows/ghelper.json`](windows/ghelper.json), and starts it at sign-in.
+- Runs [`windows/tidy.ps1`](windows/tidy.ps1), which recycles desktop shortcuts and Downloads older than five days, and schedules the nightly `up` (3 a.m., on AC power and idle), which runs it again.
+
+To set up a new PC:
 
 1. Turn on Developer Mode: open `ms-settings:developers` from Win+R (it's under **Settings → System → Advanced** on recent Windows 11 builds). Without it, Windows only lets an administrator create symlinks.
 2. In 1Password, turn on **Settings → Developer → Use the SSH agent**. Git signs commits through `op-ssh-sign.exe` (from either the direct or the Microsoft Store install) and uses Windows OpenSSH, which reaches 1Password's agent.
@@ -122,19 +134,15 @@ Windows gets git, Claude Code, the apps in `winget.json`, and a per-user setting
    powershell -ExecutionPolicy Bypass -File $HOME\.files\windows\setup.ps1   # again, for writing-style
    ```
 
+4. From an admin PowerShell, run `powershell -ExecutionPolicy Bypass -File $HOME\.files\windows\admin.ps1` once, then reboot. [`windows/admin.ps1`](windows/admin.ps1) holds what needs admin: hardware-accelerated GPU scheduling, letting PowerShell past Defender's Controlled Folder Access (which otherwise silently blocks the profile and the tidy), letting your account clear the Public desktop, and disabling the ASUS services in `config.yml`'s `windows_services_disabled`. `setup.ps1` never runs it, so a user-writable repo doesn't run elevated on its own.
+
 `core.autocrlf=input` matters only for that first clone: after it, `.gitattributes` keeps the shell scripts on LF line endings, because Git Bash can't run them with CRLF.
 
-After the first run, use the same commands as on a Mac, from Git Bash. `script/setup` hands off to `setup.ps1` (`--work` and `--personal` are Mac-only), `script/update` runs `winget import` for new and newer packages alongside the mise, Claude plugin, and writing-style updates, and `script/doctor` checks the Windows links, `winget.json`, Developer Mode, the merged Claude Code settings, the 1Password signer, and the baseline.
-
-The baseline is [`windows/baseline.ps1`](windows/baseline.ps1), which applies and checks `config.yml`'s `windows_registry` (privacy, ads, and gaming settings) and `windows_startup_disabled` (apps kept from starting at sign-in), and checks the machine-wide security settings it can't change without admin.
+After the first run, use the same commands as on a Mac, from Git Bash or PowerShell (the profile defines `up`, `setup` and `doctor`). `script/setup` hands off to `setup.ps1` (`--work` and `--personal` are Mac-only), `script/update` runs `winget import` for new and newer packages alongside the mise, Claude plugin, writing-style and VS Code extension updates, and `script/doctor` checks the Windows links, `winget.json`, Developer Mode, the merged Claude Code settings, the 1Password signer, and the baseline, including the security settings it can only check.
 
 ### Gaming
 
-The baseline turns on Game Mode, turns off Game Bar's background recording and mouse acceleration, and keeps game launchers from starting at sign-in. [`.wslconfig`](.wslconfig) caps WSL's memory so a busy WSL session can't crowd out a game. The rest needs admin or lives in an app:
-
-- From an admin PowerShell, run `powershell -ExecutionPolicy Bypass -File $HOME\.files\windows\admin.ps1` once, then reboot. It turns on hardware-accelerated GPU scheduling, lets PowerShell past Defender's Controlled Folder Access (which otherwise blocks the profile and desktop cleanup), and lets your account clear the Public desktop.
-- On an ASUS laptop, [G-Helper](https://github.com/seerge/g-helper) (in `winget.json`) replaces Armoury Crate. Set Turbo on AC and Silent on battery, and auto refresh rate, so the panel runs at full speed plugged in.
-- `script/doctor` warns while either is off.
+The baseline turns on Game Mode and the windowed-game optimizations, turns off Game Bar's background recording and mouse acceleration, and keeps launchers and Docker Desktop from starting at sign-in. `.wslconfig` caps WSL's memory so a busy WSL session can't crowd out a game. G-Helper runs Turbo plugged in (which also sets Windows' "Best performance" power mode) and Silent on battery, switches the panel between 60 Hz on battery and its maximum plugged in, and stops charging at 80%. `admin.ps1` turns on GPU scheduling. `script/doctor` warns while the power mode or GPU scheduling is off.
 
 ## GitHub Codespaces
 
@@ -142,7 +150,7 @@ These dotfiles are automatically applied to new Codespaces when configured in yo
 
 ## Windows (WSL)
 
-On Windows, the same `install.sh` runs inside [WSL](https://learn.microsoft.com/windows/wsl/) (Ubuntu). Install it with `wsl --install -d Ubuntu`, then clone this repository into the WSL home folder rather than under `/mnt/c`, where file access is slow, and run `./install.sh`. On top of the Codespaces setup, it installs zsh (sudo asks for your password), and, if [Git for Windows](https://gitforwindows.org) is installed, points git at its credential manager in `~/.gitconfig.local`. `gb` and `gh --web` open the Windows browser through `wslview`.
+On Windows, the same `install.sh` runs inside [WSL](https://learn.microsoft.com/windows/wsl/) (Ubuntu). Install it with `wsl --install -d Ubuntu`, then clone this repository into the WSL home folder rather than under `/mnt/c`, where file access is slow, and run `./install.sh`. On top of the Codespaces setup, it installs zsh (sudo asks for your password), merges `claude/settings.json` so Claude Code there gets the same hooks and status line, and, if [Git for Windows](https://gitforwindows.org) is installed, points git at its credential manager in `~/.gitconfig.local`. Run `mise install` afterward for the rest of the Mac's runtimes and CLIs. `gb` and `gh --web` open the Windows browser through `wslview`.
 
 ## Development
 

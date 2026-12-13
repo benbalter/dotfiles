@@ -27,7 +27,9 @@ How I like to work, write, and handle privacy is in [`preferences.md`](https://g
 
 ### Windows
 
-- Dotfiles are checked out at `~/.files` (`%USERPROFILE%\.files`) and applied by `script/setup` from Git Bash, which hands off to [`windows/setup.ps1`](https://github.com/benbalter/dotfiles/blob/main/windows/setup.ps1) and links git and Claude Code config only. The zsh, Homebrew, and macOS rules above don't apply.
+- Dotfiles are checked out at `~/.files` (`%USERPROFILE%\.files`) and applied by `script/setup` from Git Bash, which hands off to [`windows/setup.ps1`](https://github.com/benbalter/dotfiles/blob/main/windows/setup.ps1), with the Windows-only config in [`windows/`](https://github.com/benbalter/dotfiles/tree/main/windows). The zsh, Homebrew, and macOS rules above don't apply. Admin-only settings live in [`windows/admin.ps1`](https://github.com/benbalter/dotfiles/blob/main/windows/admin.ps1), which I run elevated; launch it with `-ExecutionPolicy Bypass`.
+- Defender's Controlled Folder Access is on, and it silently blocks untrusted apps from writing to Documents and Desktop. When a write there does nothing and raises no error, that's why.
+- In WSL, a separate Linux clone sits at `~/.files`, set up by `install.sh`. The Windows checkout is `/mnt/c/Users/<me>/.files`; run `git.exe` there, not WSL's `git`, so line endings and 1Password signing match Windows.
 - Links need Developer Mode. If one turns out to be a plain file, don't edit the copy: rerun `script/setup`. `script/update` (winget, mise, plugins, writing-style) and `script/doctor` run there too.
 - Packages come from [`winget.json`](https://github.com/benbalter/dotfiles/blob/main/winget.json) through `winget import`. To add a tool, add it there and rerun `script/setup`, rather than a one-off `winget install`. Global npm CLIs still go through mise.
 - The Bash tool is Git Bash and the PowerShell tool is Windows PowerShell 5.1 (no `&&`, `?:`, or `-AsHashtable`). Hooks and the status line run in Git Bash, so `claude/` scripts stay POSIX `sh` with LF endings (the repo's `.gitattributes` forces LF).

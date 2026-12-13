@@ -119,8 +119,9 @@ dotfile_links_common:
 dotfiles_files: "{{ dotfiles_files_common + dotfiles_files_macos }}"
 
 # Dotfiles symlinked into %USERPROFILE% on Windows by windows/setup.ps1, which
-# reads these two lists with yq. Git and Claude Code only: the shell config,
-# Ghostty and OpenCode don't apply there, and paste-draft needs macOS.
+# reads these two lists with yq. zsh, Ghostty and OpenCode don't apply there
+# (PowerShell and Windows Terminal get their own config from windows/), and
+# paste-draft needs macOS.
 dotfiles_files_windows:
   - .gitconfig
   # [include]d by .gitconfig: 1Password signing, Windows OpenSSH, gh helper
@@ -240,7 +241,7 @@ windows_registry:
     name: NumberOfSIUFInPeriod
     value: 0
   # Storage Sense: on, clear temp files, empty the Recycle Bin after 30 days,
-  # run weekly. Downloads is left to the nightly tidy task: Storage Sense's
+  # run weekly. Downloads is left to windows/tidy.ps1, run nightly: Storage Sense's
   # shortest Downloads age is 14 days, not the Mac's 5.
   - path: Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy
     name: "01"
