@@ -1,18 +1,171 @@
 {
   "$schema": "https://aka.ms/winget-packages.schema.2.0.json",
-  "CreationDate": "2026-12-11T00:00:00.000-00:00",
+  "CreationDate": "2026-12-12T00:00:00.000-00:00",
   "Sources": [
     {
       "Packages": [
-        { "PackageIdentifier": "Git.Git" },
-        { "PackageIdentifier": "GitHub.cli" },
-        { "PackageIdentifier": "jqlang.jq" },
-        { "PackageIdentifier": "MikeFarah.yq" },
-        { "PackageIdentifier": "dandavison.delta" },
-        { "PackageIdentifier": "Wilfred.difftastic" },
-        { "PackageIdentifier": "BurntSushi.ripgrep.MSVC" },
-        { "PackageIdentifier": "jdx.mise" },
-        { "PackageIdentifier": "errata-ai.Vale" }
+        {
+          "PackageIdentifier": "Git.Git"
+        },
+        {
+          "PackageIdentifier": "GitHub.cli"
+        },
+        {
+          "PackageIdentifier": "jqlang.jq"
+        },
+        {
+          "PackageIdentifier": "MikeFarah.yq"
+        },
+        {
+          "PackageIdentifier": "dandavison.delta"
+        },
+        {
+          "PackageIdentifier": "Wilfred.difftastic"
+        },
+        {
+          "PackageIdentifier": "BurntSushi.ripgrep.MSVC"
+        },
+        {
+          "PackageIdentifier": "jdx.mise"
+        },
+        {
+          "PackageIdentifier": "errata-ai.Vale"
+        },
+        {
+          "PackageIdentifier": "Microsoft.PowerShell"
+        },
+        {
+          "PackageIdentifier": "Microsoft.WindowsTerminal"
+        },
+        {
+          "PackageIdentifier": "Microsoft.PowerToys"
+        },
+        {
+          "PackageIdentifier": "Microsoft.VisualStudioCode"
+        },
+        {
+          "PackageIdentifier": "AgileBits.1Password.CLI"
+        },
+        {
+          "PackageIdentifier": "Google.Chrome"
+        },
+        {
+          "PackageIdentifier": "Google.GoogleDrive"
+        },
+        {
+          "PackageIdentifier": "Google.CloudSDK"
+        },
+        {
+          "PackageIdentifier": "GitHub.GitHubDesktop.Beta"
+        },
+        {
+          "PackageIdentifier": "Docker.DockerDesktop"
+        },
+        {
+          "PackageIdentifier": "Ollama.Ollama"
+        },
+        {
+          "PackageIdentifier": "SlackTechnologies.Slack"
+        },
+        {
+          "PackageIdentifier": "Spotify.Spotify"
+        },
+        {
+          "PackageIdentifier": "OpenWhisperSystems.Signal"
+        },
+        {
+          "PackageIdentifier": "Zoom.Zoom"
+        },
+        {
+          "PackageIdentifier": "Yubico.Authenticator"
+        },
+        {
+          "PackageIdentifier": "Elgato.StreamDeck"
+        },
+        {
+          "PackageIdentifier": "Elgato.ControlCenter"
+        },
+        {
+          "PackageIdentifier": "AdGuard.AdGuard"
+        },
+        {
+          "PackageIdentifier": "PDFsam.PDFsam"
+        },
+        {
+          "PackageIdentifier": "Amazon.Kindle"
+        },
+        {
+          "PackageIdentifier": "Valve.Steam"
+        },
+        {
+          "PackageIdentifier": "ImageMagick.ImageMagick"
+        },
+        {
+          "PackageIdentifier": "sharkdp.bat"
+        },
+        {
+          "PackageIdentifier": "sharkdp.fd"
+        },
+        {
+          "PackageIdentifier": "eza-community.eza"
+        },
+        {
+          "PackageIdentifier": "junegunn.fzf"
+        },
+        {
+          "PackageIdentifier": "ajeetdsouza.zoxide"
+        },
+        {
+          "PackageIdentifier": "Starship.Starship"
+        },
+        {
+          "PackageIdentifier": "Gitleaks.Gitleaks"
+        },
+        {
+          "PackageIdentifier": "astral-sh.uv"
+        },
+        {
+          "PackageIdentifier": "Casey.Just"
+        },
+        {
+          "PackageIdentifier": "Gyan.FFmpeg"
+        },
+        {
+          "PackageIdentifier": "OliverBetz.ExifTool"
+        },
+        {
+          "PackageIdentifier": "JohnMacFarlane.Pandoc"
+        },
+        {
+          "PackageIdentifier": "OpenTofu.Tofu"
+        },
+        {
+          "PackageIdentifier": "restic.restic"
+        },
+        {
+          "PackageIdentifier": "koalaman.shellcheck"
+        },
+        {
+          "PackageIdentifier": "mvdan.shfmt"
+        },
+        {
+          "PackageIdentifier": "dbrgn.tealdeer"
+        },
+        {
+          "PackageIdentifier": "nektos.act"
+        },
+        {
+          "PackageIdentifier": "rhysd.actionlint"
+        },
+        {
+          "PackageIdentifier": "FiloSottile.age"
+        },
+        {
+          "PackageIdentifier": "ducaale.xh"
+        },
+        {
+          "PackageIdentifier": "lycheeverse.lychee"
+        }
       ],
       "SourceDetails": {
         "Argument": "https://cdn.winget.microsoft.com/cache",

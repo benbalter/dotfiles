@@ -198,6 +198,12 @@ Invoke-Step 'Linking the writing-style skill' {
 	}
 }
 
+# config.yml's windows_registry: per-user privacy settings, no admin needed.
+# script/doctor runs the same script without -Apply to check them.
+Invoke-Step 'Applying the privacy baseline' {
+	& (Join-Path $PSScriptRoot 'windows-baseline.ps1') -Apply
+}
+
 # Some of config.toml's tools may not build on Windows; report, don't stop.
 if (Test-Command 'mise') {
 	Invoke-Step 'Installing mise tools' {

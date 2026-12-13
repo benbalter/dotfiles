@@ -152,6 +152,109 @@ dotfile_links_windows:
     dest: .claude/skills/repo-and-ci-setup
   - src: claude/bin/voice-check
     dest: .local/bin/voice-check
+  # VS Code reads its user settings from %APPDATA%, not Library/. Linked, as
+  # on a personal Mac; Settings Sync writes through the link.
+  - src: Library/Application Support/Code/User/settings.json
+    dest: AppData/Roaming/Code/User/settings.json
+  - src: Library/Application Support/Code/User/keybindings.json
+    dest: AppData/Roaming/Code/User/keybindings.json
+  - src: Library/Application Support/Code/User/mcp.json
+    dest: AppData/Roaming/Code/User/mcp.json
+
+# Windows' counterpart of macos_defaults.user: per-user (HKCU) registry
+# DWORDs, so applying them needs no admin. script/windows-baseline.ps1 writes
+# them (from setup.ps1) and checks them (from script/doctor). Mostly ads,
+# "suggestions" and data collection that Windows turns on by default.
+windows_registry:
+  # Ads personalized by the advertising ID
+  - path: Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo
+    name: Enabled
+    value: 0
+  # "Tailored experiences" from diagnostic data
+  - path: Software\Microsoft\Windows\CurrentVersion\Privacy
+    name: TailoredExperiencesWithDiagnosticDataEnabled
+    value: 0
+  # Start menu "recommendations" for tips, shortcuts and new apps
+  - path: Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    name: Start_IrisRecommendations
+    value: 0
+  # Web (Bing) results in Start search
+  - path: Software\Policies\Microsoft\Windows\Explorer
+    name: DisableSearchBoxSuggestions
+    value: 1
+  # File extensions in Explorer, so report.pdf.exe can't pass as a PDF
+  - path: Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced
+    name: HideFileExt
+    value: 0
+  # Apps Windows installs on its own
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SilentInstalledAppsEnabled
+    value: 0
+  # Suggested apps in Start
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SystemPaneSuggestionsEnabled
+    value: 0
+  # "Get tips and suggestions when using Windows"
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SubscribedContent-338389Enabled
+    value: 0
+  # Suggested content in the Settings app
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SubscribedContent-338393Enabled
+    value: 0
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SubscribedContent-353694Enabled
+    value: 0
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SubscribedContent-353696Enabled
+    value: 0
+  # The post-update "welcome experience" and "finish setting up" nags
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SubscribedContent-310093Enabled
+    value: 0
+  - path: Software\Microsoft\Windows\CurrentVersion\UserProfileEngagement
+    name: ScoobeSystemSettingEnabled
+    value: 0
+  # Fun facts and tips on the lock screen
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: RotatingLockScreenOverlayEnabled
+    value: 0
+  - path: Software\Microsoft\Windows\CurrentVersion\ContentDeliveryManager
+    name: SubscribedContent-338387Enabled
+    value: 0
+  # Typing and inking samples sent to improve recognition
+  - path: Software\Microsoft\InputPersonalization
+    name: RestrictImplicitTextCollection
+    value: 1
+  - path: Software\Microsoft\InputPersonalization
+    name: RestrictImplicitInkCollection
+    value: 1
+  # Online speech recognition (voice data to Microsoft)
+  - path: Software\Microsoft\Speech_OneCore\Settings\OnlinePrivacy
+    name: HasAccepted
+    value: 0
+  # Feedback Hub prompts
+  - path: Software\Microsoft\Siuf\Rules
+    name: NumberOfSIUFInPeriod
+    value: 0
+  # Storage Sense: on, clear temp files, empty the Recycle Bin after 30 days,
+  # run weekly. Downloads is left to the nightly tidy task: Storage Sense's
+  # shortest Downloads age is 14 days, not the Mac's 5.
+  - path: Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy
+    name: "01"
+    value: 1
+  - path: Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy
+    name: "04"
+    value: 1
+  - path: Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy
+    name: "08"
+    value: 1
+  - path: Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy
+    name: "256"
+    value: 30
+  - path: Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy
+    name: "2048"
+    value: 7
 
 # Linked on a personal Mac, but written as a regular file on a work Mac, with
 # machine-only values from ~/.config/dotfiles/env filled in: the values can't

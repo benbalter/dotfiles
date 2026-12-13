@@ -316,7 +316,15 @@ if command -v npm >/dev/null; then
 	step npm ci
 fi
 
-if command -v bundle >/dev/null; then
+# Not on Windows: mise's Ruby there is RubyInstaller without MSYS2, so the
+# json and prism native extensions can't build and every run failed here.
+# These gems are only this repo's lint tools (rubocop), which script/lint
+# runs in CI anyway, so they aren't worth a full MSYS2 toolchain.
+case $(uname -s) in
+	MINGW* | MSYS* | CYGWIN*) skip_bundle=1 ;;
+	*) skip_bundle= ;;
+esac
+if [ -z "$skip_bundle" ] && command -v bundle >/dev/null; then
 	# `install`, not `update`, for the same reason as `npm ci` above: update
 	# rewrote the tracked Gemfile.lock, and the dirty tree made the next `up`
 	# skip its git pull. Renovate owns gem bumps.

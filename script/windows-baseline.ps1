@@ -1,0 +1,103 @@
+<#
+.SYNOPSIS
+  Check, or with -Apply set, Windows' privacy and security baseline.
+
+.DESCRIPTION
+  The Windows counterpart of the playbook's macOS defaults and
+  macos_security_settings. config.yml's windows_registry lists per-user
+  (HKCU) DWORDs, which -Apply writes without admin. The security checks
+  (Defender, firewall, UAC, BitLocker, Secure Boot) are machine-wide and
+  need admin to change, so they're only ever checked: a FAIL names the
+  Settings page to fix it in.
+
+  Prints script/doctor's "  ok/warn/FAIL  ..." lines and exits with the
+  number of FAILs, so doctor can count them. setup.ps1 runs -Apply.
+  Windows PowerShell 5.1, like setup.ps1.
+#>
+[CmdletBinding()]
+param([switch]$Apply)
+
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+$Repo = Split-Path -Parent $PSScriptRoot
+$script:Fails = 0
+
+function Write-Ok([string]$m) { Write-Output "  ok    $m" }
+function Write-Warn([string]$m) { Write-Output "  warn  $m" }
+function Write-Fail([string]$m) { Write-Output "  FAIL  $m"; $script:Fails++ }
+
+# Get-RegValue KEY NAME: a registry value, or $null when the key or value is
+# missing. Under strict mode, reading a value that isn't there throws, and
+# "not there yet" is the normal state of most of the baseline.
+function Get-RegValue([string]$Key, [string]$Name) {
+	$item = Get-ItemProperty -Path $Key -ErrorAction SilentlyContinue
+	if ($item -and $item.PSObject.Properties[$Name]) { return $item.$Name }
+	return $null
+}
+
+# winget's yq alias may not be on PATH in a shell started before setup.
+$links = Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Links'
+if ($env:Path -notlike "*$links*") { $env:Path = "$links;$env:Path" }
+
+# --- Per-user registry baseline (config.yml windows_registry) -----------
+$entries = yq -o=json '.windows_registry' (Join-Path $Repo 'config.yml') | Out-String | ConvertFrom-Json
+foreach ($e in $entries) {
+	$key = "HKCU:\$($e.path)"
+	$want = [int]$e.value
+	$have = Get-RegValue $key $e.name
+	if ($null -ne $have -and [int]$have -eq $want) {
+		if (-not $Apply) { Write-Ok "$($e.path)\$($e.name) = $want" }
+		continue
+	}
+	if ($Apply) {
+		# Only when missing: New-Item -Force on an existing key recreates it
+		# empty, which wiped every value set before it in the same key.
+		if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
+		New-ItemProperty -Path $key -Name $e.name -Value $want -PropertyType DWord -Force | Out-Null
+		Write-Output "Set $($e.path)\$($e.name) = $want"
+	} else {
+		Write-Fail "$($e.path)\$($e.name) is $(if ($null -eq $have) { 'unset' } else { $have }), want $want (script/setup)"
+	}
+}
+if ($Apply) { exit 0 }
+
+# --- Machine-wide security: checked only --------------------------------
+# Defender real-time protection. Get-MpComputerStatus errors when another
+# antivirus has taken over, which is a choice, not a fault.
+try {
+	$mp = Get-MpComputerStatus
+	if ($mp.RealTimeProtectionEnabled -and $mp.AntivirusEnabled) { Write-Ok 'Defender real-time protection on' }
+	else { Write-Fail 'Defender real-time protection off (Windows Security > Virus & threat protection)' }
+} catch { Write-Warn "Defender status unavailable ($($_.Exception.Message.Trim()))" }
+
+$off = @(Get-NetFirewallProfile | Where-Object { -not $_.Enabled } | ForEach-Object Name)
+if ($off.Count -eq 0) { Write-Ok 'firewall on for every profile' }
+else { Write-Fail "firewall off for: $($off -join ', ') (Windows Security > Firewall & network protection)" }
+
+# UAC: EnableLUA=0 turns it off entirely; ConsentPromptBehaviorAdmin=0
+# elevates admins without asking, which is off in all but name.
+$uacKey = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System'
+if ((Get-RegValue $uacKey EnableLUA) -eq 1 -and (Get-RegValue $uacKey ConsentPromptBehaviorAdmin) -ne 0) { Write-Ok 'UAC prompts for elevation' }
+else { Write-Fail 'UAC is off or never prompts (Control Panel > User Account Control settings)' }
+
+# BitLocker (or device encryption) on C:. The shell's volume property is
+# readable without admin, unlike manage-bde and Get-BitLockerVolume.
+# 1 on, 3 encrypting, 2 off, 4 decrypting, 5 suspended, 6 locked.
+$bl = (New-Object -ComObject Shell.Application).NameSpace('C:').Self.ExtendedProperty('System.Volume.BitLockerProtection')
+switch ($bl) {
+	1 { Write-Ok 'C: encrypted with BitLocker' }
+	3 { Write-Ok 'C: encrypting with BitLocker' }
+	5 { Write-Fail 'BitLocker on C: is suspended (run: manage-bde -protectors -enable C: as admin)' }
+	default { Write-Fail 'C: is not encrypted (Settings > Privacy & security > Device encryption, or BitLocker)' }
+}
+
+$sb = Get-RegValue 'HKLM:\SYSTEM\CurrentControlSet\Control\SecureBoot\State' UEFISecureBootEnabled
+if ($sb -eq 1) { Write-Ok 'Secure Boot on' } else { Write-Fail 'Secure Boot off (turn it on in the UEFI setup)' }
+
+# Optional diagnostic data can only be turned off machine-wide (admin), so
+# this warns rather than fails: AllowTelemetry 1 is "required data only".
+$tel = Get-RegValue 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' AllowTelemetry
+if ($null -ne $tel -and $tel -le 1) { Write-Ok 'diagnostic data limited to required' }
+else { Write-Warn 'optional diagnostic data may be on (Settings > Privacy & security > Diagnostics & feedback)' }
+
+exit $script:Fails
