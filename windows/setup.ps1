@@ -318,6 +318,45 @@ Invoke-Step 'Configuring Windows Terminal' {
 	} finally { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
 }
 
+# G-Helper (ASUS laptops, from winget.json) keeps its settings in a JSON
+# file it rewrites, so windows/ghelper.json's keys are merged in, like
+# terminal.json. It's stopped first so it can't write its in-memory copy
+# over the merge, then restarted. The sign-in task is the one G-Helper's own
+# "Run on startup" creates (Startup.cs: GHelper_<SID>, at logon, no admin),
+# so its checkbox shows it as on.
+Invoke-Step 'Configuring G-Helper' {
+	$exe = Get-ChildItem (Join-Path $env:LOCALAPPDATA 'Microsoft\WinGet\Packages') -Recurse -Filter 'ghelper.exe' -ErrorAction SilentlyContinue | Select-Object -First 1
+	if (-not $exe) { Write-Host '    not installed; skipping'; return }
+	$dir = Join-Path $env:APPDATA 'GHelper'
+	$config = Join-Path $dir 'config.json'
+	New-Item -ItemType Directory -Force -Path $dir | Out-Null
+	if (-not (Test-Path $config)) { Write-Utf8File $config '{}' }
+	$tmp = Join-Path $env:TEMP "ghelper-$([guid]::NewGuid()).jq"
+	try {
+		Write-Utf8File $tmp '.[0] * (.[1] | del(.["$comment"]))'
+		$merged = jq -s -f $tmp $config (Join-Path $Repo 'windows\ghelper.json')
+		if ($LASTEXITCODE -ne 0) { throw 'jq failed to merge the G-Helper config' }
+	} finally { Remove-Item -Force $tmp -ErrorAction SilentlyContinue }
+	$text = ($merged -join "`n") + "`n"
+	if ((jq -S . $config | Out-String) -ne ($text | jq -S . | Out-String)) {
+		Get-Process ghelper -ErrorAction SilentlyContinue | Stop-Process -Force
+		Start-Sleep -Seconds 1
+		Write-Utf8File $config $text
+		Write-Host '    merged windows/ghelper.json'
+	}
+	$sid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+	$user = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+	if (-not (Get-ScheduledTask -TaskName "GHelper_$sid" -ErrorAction SilentlyContinue)) {
+		$trigger = New-ScheduledTaskTrigger -AtLogOn -User $user
+		$trigger.Delay = 'PT1S'
+		$principal = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
+		$taskSettings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit ([TimeSpan]::Zero)
+		Register-ScheduledTask -TaskName "GHelper_$sid" -Action (New-ScheduledTaskAction -Execute $exe.FullName) -Trigger $trigger -Principal $principal -Settings $taskSettings -Force | Out-Null
+		Write-Host '    starts at sign-in'
+	}
+	if (-not (Get-Process ghelper -ErrorAction SilentlyContinue)) { Start-Process $exe.FullName }
+}
+
 # The Brewfile's vscode lines, through the same helper script/update uses, so
 # one list (and one installer) serves both.
 Invoke-Step 'Installing VS Code extensions' {
