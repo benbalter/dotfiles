@@ -370,8 +370,9 @@ jobs:
 
   # script/setup.ps1 on Windows PowerShell 5.1, the version every Windows
   # machine has. The runner is an administrator, so symlinks work without
-  # Developer Mode, and its image already ships jq and yq, so -SkipPackages
-  # leaves winget out.
+  # Developer Mode. Its image ships jq but not yq, so yq comes from
+  # Chocolatey (mikefarah's, which setup.ps1's expressions need), and
+  # -SkipPackages leaves winget out.
   install-windows:
     runs-on: windows-latest
     timeout-minutes: 20
@@ -393,6 +394,9 @@ jobs:
           if grep -l $'\r' claude/hooks/* claude/bin/*; then
             echo "FAIL: CRLF in the files above"; exit 1
           fi
+
+      - name: Install yq
+        run: choco install yq -y --no-progress
 
       - name: Run setup.ps1
         run: script\setup.ps1 -SkipPackages
