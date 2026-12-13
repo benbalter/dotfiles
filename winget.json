@@ -98,6 +98,15 @@
           "PackageIdentifier": "PDFsam.PDFsam"
         },
         {
+          "PackageIdentifier": "Learneo.LanguageTool"
+        },
+        {
+          "PackageIdentifier": "ShareX.ShareX"
+        },
+        {
+          "PackageIdentifier": "AprilNEA.OpenLogi"
+        },
+        {
           "PackageIdentifier": "Amazon.Kindle"
         },
         {
@@ -210,6 +219,9 @@
         },
         {
           "PackageIdentifier": "lycheeverse.lychee"
+        },
+        {
+          "PackageIdentifier": "mitmproxy.mitmproxy"
         }
       ],
       "SourceDetails": {
