@@ -255,6 +255,49 @@ windows_registry:
   - path: Software\Microsoft\Windows\CurrentVersion\StorageSense\Parameters\StoragePolicy
     name: "2048"
     value: 7
+  # Gaming. Game Mode explicitly on, rather than left to whatever default a
+  # feature update picks.
+  - path: Software\Microsoft\GameBar
+    name: AutoGameModeEnabled
+    value: 1
+  # Game Bar's background recording ("record what happened") encodes video
+  # the whole time a game runs, which costs frames. The NVIDIA app's Instant
+  # Replay does the same job, on demand.
+  - path: Software\Microsoft\Windows\CurrentVersion\GameDVR
+    name: AppCaptureEnabled
+    value: 0
+  - path: System\GameConfigStore
+    name: GameDVR_Enabled
+    value: 0
+  # "Enhance pointer precision" off: mouse acceleration makes aim depend on
+  # how fast you move, not just how far. Windows stores these as strings,
+  # and reads them at sign-in.
+  - path: Control Panel\Mouse
+    name: MouseSpeed
+    value: "0"
+    type: string
+  - path: Control Panel\Mouse
+    name: MouseThreshold1
+    value: "0"
+    type: string
+  - path: Control Panel\Mouse
+    name: MouseThreshold2
+    value: "0"
+    type: string
+
+# Apps kept from starting at sign-in, the same switch as Task Manager's
+# Startup apps page, so nothing is uninstalled and each still opens when
+# launched. `run` is a value-name prefix in HKCU's Run key (Edge's carries
+# a per-install hash); `task` is a Store app's startup task, as
+# <package family>\<task id>. windows/baseline.ps1 applies and checks them.
+# Launchers start themselves to check for updates, which competes with
+# whatever's being played.
+windows_startup_disabled:
+  - run: EpicGamesLauncher
+  - run: EADM
+  - run: Teams
+  - task: MSTeams_8wekyb3d8bbwe\TeamsTfwStartupTask
+  - run: MicrosoftEdgeAutoLaunch_
 
 # Linked on a personal Mac, but written as a regular file on a work Mac, with
 # machine-only values from ~/.config/dotfiles/env filled in: the values can't

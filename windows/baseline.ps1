@@ -43,9 +43,12 @@ if ($env:Path -notlike "*$links*") { $env:Path = "$links;$env:Path" }
 $entries = yq -o=json '.windows_registry' (Join-Path $Repo 'config.yml') | Out-String | ConvertFrom-Json
 foreach ($e in $entries) {
 	$key = "HKCU:\$($e.path)"
-	$want = [int]$e.value
+	# DWORD unless the entry says `type: string` (the mouse settings are
+	# REG_SZ, and a DWORD there is ignored).
+	$isString = $e.PSObject.Properties['type'] -and $e.type -eq 'string'
+	$want = if ($isString) { [string]$e.value } else { [int]$e.value }
 	$have = Get-RegValue $key $e.name
-	if ($null -ne $have -and [int]$have -eq $want) {
+	if ($null -ne $have -and "$have" -eq "$want") {
 		if (-not $Apply) { Write-Ok "$($e.path)\$($e.name) = $want" }
 		continue
 	}
@@ -53,10 +56,47 @@ foreach ($e in $entries) {
 		# Only when missing: New-Item -Force on an existing key recreates it
 		# empty, which wiped every value set before it in the same key.
 		if (-not (Test-Path $key)) { New-Item -Path $key -Force | Out-Null }
-		New-ItemProperty -Path $key -Name $e.name -Value $want -PropertyType DWord -Force | Out-Null
+		$type = if ($isString) { 'String' } else { 'DWord' }
+		New-ItemProperty -Path $key -Name $e.name -Value $want -PropertyType $type -Force | Out-Null
 		Write-Output "Set $($e.path)\$($e.name) = $want"
 	} else {
 		Write-Fail "$($e.path)\$($e.name) is $(if ($null -eq $have) { 'unset' } else { $have }), want $want (script/setup)"
+	}
+}
+
+# --- Startup apps (config.yml windows_startup_disabled) -----------------
+# A Run entry is disabled by a StartupApproved value starting with 03 (the
+# rest is when it was disabled; zeros are fine); 02 or no value means
+# enabled. A Store app's startup task is disabled by State 1 (2 is
+# enabled). These are what Task Manager's Disable button writes.
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+$approvedKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run'
+$taskRoot = 'HKCU:\Software\Classes\Local Settings\Software\Microsoft\Windows\CurrentVersion\AppModel\SystemAppData'
+$runItem = Get-Item $runKey -ErrorAction SilentlyContinue
+$runNames = if ($runItem) { @($runItem.GetValueNames()) } else { @() }
+$startup = yq -o=json '.windows_startup_disabled' (Join-Path $Repo 'config.yml') | Out-String | ConvertFrom-Json
+foreach ($s in $startup) {
+	if ($s.PSObject.Properties['run']) {
+		# Not installed, or it never registered to start: nothing to do.
+		foreach ($name in @($runNames | Where-Object { $_.StartsWith($s.run) })) {
+			$bytes = Get-RegValue $approvedKey $name
+			if ($bytes -and $bytes[0] -eq 3) {
+				if (-not $Apply) { Write-Ok "$name doesn't start at sign-in" }
+			} elseif ($Apply) {
+				if (-not (Test-Path $approvedKey)) { New-Item -Path $approvedKey -Force | Out-Null }
+				New-ItemProperty -Path $approvedKey -Name $name -Value ([byte[]](3, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)) -PropertyType Binary -Force | Out-Null
+				Write-Output "Kept $name from starting at sign-in"
+			} else { Write-Fail "$name starts at sign-in (script/setup)" }
+		}
+	} else {
+		$taskKey = Join-Path $taskRoot $s.task
+		if (-not (Test-Path $taskKey)) { continue }
+		if ((Get-RegValue $taskKey State) -eq 1) {
+			if (-not $Apply) { Write-Ok "$($s.task) doesn't start at sign-in" }
+		} elseif ($Apply) {
+			New-ItemProperty -Path $taskKey -Name State -Value 1 -PropertyType DWord -Force | Out-Null
+			Write-Output "Kept $($s.task) from starting at sign-in"
+		} else { Write-Fail "$($s.task) starts at sign-in (script/setup)" }
 	}
 }
 if ($Apply) { exit 0 }
