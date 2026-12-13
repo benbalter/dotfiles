@@ -57,6 +57,15 @@ STUB
 	stub PROFILES "Enrolled via DEP: No" profiles
 	stub SOCKETFILTERFW "State = 1; stealth mode is on" socketfilterfw
 	stub DSMEMBERUTIL "user is not a member of the group" dsmemberutil
+	# find serves doctor's other checks too, so only the "home folders
+	# private" scan of /Users is stubbed: FIND_USERS_OUT lists loose folders.
+	real_find=$(command -v find)
+	cat >"$STUB_BIN/find" <<STUB
+#!/bin/sh
+[ "\$1" = /Users ] || exec "$real_find" "\$@"
+[ -z "\${FIND_USERS_OUT:-}" ] || printf '%s\n' "\$FIND_USERS_OUT"
+STUB
+	chmod +x "$STUB_BIN/find"
 	# sysadminctl answers on stderr.
 	# shellcheck disable=SC2016 # expands when the stub runs
 	printf '#!/bin/sh\nprintf "%%s\\n" "${SYSADMINCTL_OUT-Secure token is ENABLED for user Test}" >&2\n' >"$STUB_BIN/sysadminctl"
@@ -291,10 +300,10 @@ write_status() {
 
 @test "doctor flags macOS security settings that were turned off" {
 	UNAME=Darwin SPCTL_OUT="assessments disabled" PMSET_OUT=" womp 0" DEFAULTS_STATUS=0 \
-		SOFTWAREUPDATE_OUT="Automatic checking for updates is turned off" run_doctor
+		FIND_USERS_OUT="/Users/Deleted Users" SOFTWAREUPDATE_OUT="Automatic checking for updates is turned off" run_doctor
 	[ "$status" -ne 0 ] || fail "doctor should exit non-zero"
 	for want in "Gatekeeper is off" "wake for network access is off" "automatic login is on" \
-		"automatic update checks is off"; do
+		"automatic update checks is off" "home folders private is off"; do
 		echo "$security_output" | grep -q "FAIL  $want" || fail "missing '$want': $security_output"
 	done
 }
