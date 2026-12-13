@@ -429,4 +429,4 @@ jobs:
         shell: bash
         run: |
           out=$(printf '%s' '{"tool_input":{"command":"git commit -m x -m \"Co-Authored-By: Claude\""}}' | claude/hooks/guard-bash)
-          printf '%s\n' "$out" | grep -q '"deny"' || { echo "FAIL: $out"; exit 1; }
+          grep -q '"deny"' <<<"$out" || { echo "FAIL: $out"; exit 1; }
