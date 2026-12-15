@@ -18,7 +18,7 @@ package_manager = "npm"
 
 [tools]
 node = "26"
-python = "3.15.2"
+python = "3.15.3"
 ruby = "3.4"
 # Builds the go: tools below (Pat ships no Apple Silicon binary). Homebrew's go
 # was only here as a dependency, so CI had none and mise install failed.
