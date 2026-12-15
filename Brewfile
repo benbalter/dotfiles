@@ -123,6 +123,8 @@ brew 'pinentry-mac'
 brew 'pipx'
 # Fast, disk space efficient package manager
 brew 'pnpm'
+# PDF rendering and text tools (pdftotext, pdftoppm)
+brew 'poppler'
 # Interpreted, interactive, object-oriented programming language
 brew 'python@3.13'
 # Fast, efficient and secure backup program
