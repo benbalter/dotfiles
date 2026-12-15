@@ -67,6 +67,8 @@ brew 'git'
 brew 'git-delta'
 # Structural diff that understands syntax
 brew 'difftastic'
+# Transparent file encryption in git
+brew 'git-crypt'
 # Git extension for versioning large files
 brew 'git-lfs'
 # Audit git repos for secrets
