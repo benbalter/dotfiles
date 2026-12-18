@@ -17,7 +17,7 @@ fi
 # Renovate bumps the versions (see renovate.json), but not the checksums, so a
 # bump fails its CI run until the matching checksums are pasted in here.
 # renovate: datasource=github-releases depName=koalaman/shellcheck
-SHELLCHECK_VERSION=v0.11.0
+SHELLCHECK_VERSION=v0.12.0
 # renovate: datasource=github-releases depName=mvdan/sh
 SHFMT_VERSION=v3.14.1
 # renovate: datasource=github-releases depName=rhysd/actionlint
