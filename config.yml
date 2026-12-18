@@ -53,7 +53,7 @@ dotfiles_files_common:
   - .config/git/attributes
   - .config/git/ignore
   - .config/mise/config.toml
-  # OpenCode doesn't read ~/.claude/rules; this loads preferences.md
+  # OpenCode doesn't read ~/.claude/rules; this loads preferences.md and the Mac rules
   - .config/opencode/opencode.json
   # Mirrors Claude Code's Bash hooks, plugins and MCP servers into OpenCode
   - .config/opencode/plugins/claude-code.ts
@@ -106,6 +106,8 @@ dotfile_links_common:
     dest: .claude/skills/roll-for-initiative
   - src: claude/skills/repo-and-ci-setup
     dest: .claude/skills/repo-and-ci-setup
+  - src: claude/skills/cloudflare-customer
+    dest: .claude/skills/cloudflare-customer
   # The voice gate: guard-bash and the voice hooks call these, and so do I
   - src: claude/bin/voice-check
     dest: .local/bin/voice-check
@@ -117,6 +119,15 @@ dotfile_links_common:
     dest: .config/ghostty/themes/catppuccin-mocha.conf
 
 dotfiles_files: "{{ dotfiles_files_common + dotfiles_files_macos }}"
+
+# Claude Code rules only a Mac loads, and only a work Mac (is_work) loads, so
+# other machines don't carry them in every session's context.
+dotfile_links_macos:
+  - src: claude/rules/macos.md
+    dest: .claude/rules/macos.md
+dotfile_links_work:
+  - src: claude/rules/work-mac.md
+    dest: .claude/rules/work-mac.md
 
 # Dotfiles symlinked into %USERPROFILE% on Windows by windows/setup.ps1, which
 # reads these two lists with yq. zsh, Ghostty and OpenCode don't apply there
@@ -157,6 +168,11 @@ dotfile_links_windows:
     dest: .claude/skills/roll-for-initiative
   - src: claude/skills/repo-and-ci-setup
     dest: .claude/skills/repo-and-ci-setup
+  - src: claude/skills/cloudflare-customer
+    dest: .claude/skills/cloudflare-customer
+  # Machine rules: each machine loads only its own (see claude/CLAUDE.md)
+  - src: claude/rules/windows.md
+    dest: .claude/rules/windows.md
   - src: claude/bin/voice-check
     dest: .local/bin/voice-check
   # VS Code reads its user settings from %APPDATA%, not Library/. Linked, as

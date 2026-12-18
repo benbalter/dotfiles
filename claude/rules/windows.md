@@ -1,0 +1,12 @@
+# Windows
+
+Managed in [benbalter/dotfiles](https://github.com/benbalter/dotfiles/blob/main/claude/rules/windows.md) and linked into `~/.claude/rules/` only on Windows, so other machines don't load it. It adds to the global [`CLAUDE.md`](https://github.com/benbalter/dotfiles/blob/main/claude/CLAUDE.md).
+
+- Dotfiles are checked out at `~/.files` (`%USERPROFILE%\.files`) and applied by `script/setup` from Git Bash, which hands off to [`windows/setup.ps1`](https://github.com/benbalter/dotfiles/blob/main/windows/setup.ps1), with the Windows-only config in [`windows/`](https://github.com/benbalter/dotfiles/tree/main/windows). The global zsh rule and the macOS rules don't apply. Admin-only settings live in [`windows/admin.ps1`](https://github.com/benbalter/dotfiles/blob/main/windows/admin.ps1), which I run elevated; launch it with `-ExecutionPolicy Bypass`.
+- Defender's Controlled Folder Access is on, and it silently blocks untrusted apps from writing to Documents and Desktop. When a write there does nothing and raises no error, that's why.
+- In WSL, a separate Linux clone sits at `~/.files`, set up by `install.sh`. The Windows checkout is `/mnt/c/Users/<me>/.files`; run `git.exe` there, not WSL's `git`, so line endings and 1Password signing match Windows.
+- Links need Developer Mode. If one turns out to be a plain file, don't edit the copy: rerun `script/setup`. `script/update` (winget, mise, plugins, writing-style) and `script/doctor` run there too.
+- Packages come from [`winget.json`](https://github.com/benbalter/dotfiles/blob/main/winget.json) through `winget import`. To add a tool, add it there and rerun `script/setup`, rather than a one-off `winget install`. Global npm CLIs still go through mise.
+- The Bash tool is Git Bash and the PowerShell tool is Windows PowerShell 5.1 (no `&&`, `?:`, or `-AsHashtable`). Hooks and the status line run in Git Bash, so `claude/` scripts stay POSIX `sh` with LF endings (the repo's `.gitattributes` forces LF).
+- Commits are SSH-signed through 1Password's `op-ssh-sign.exe` (`gpg.ssh.program` in the untracked `~/.gitconfig.local`), and git uses Windows OpenSSH to reach 1Password's agent. If a commit's signing prompt times out, rerun it once, then tell me it's waiting on 1Password. Never disable signing.
+- `paste-draft` needs macOS, so there's no clipboard gate here yet. Give drafts in the reply or a `.md` file instead of copying them.

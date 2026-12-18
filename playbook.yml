@@ -129,7 +129,8 @@
           {{ ((dotfiles_files | map('community.general.dict_kv', 'src')
               | zip(dotfiles_files | map('community.general.dict_kv', 'dest'))
               | map('combine') | list)
-             + dotfile_links_common)
+             + dotfile_links_common + dotfile_links_macos
+             + (dotfile_links_work if is_work else []))
              | rejectattr('dest', 'in', dotfiles_rendered_on_work if is_work else [])
              | list }}
       block:

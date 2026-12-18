@@ -57,7 +57,7 @@ elif [ "$rc" -eq 0 ]; then
 	# would fire on most edits ("repo"), so they stay out of it.
 	grammar=$(printf '%s\n' "$report" | grep 'Harper\.' || true)
 	if [ -n "$grammar" ]; then
-		jq -n --arg ctx "Harper flagged possible grammar damage in what you just wrote to $file. Check each and fix the real ones (acronyms like \"an RM\" are false positives):
+		jq -n --arg ctx "Harper flagged possible grammar damage in what you just wrote to $file. Check each and fix the real ones (acronyms like \"an SDK\" are false positives):
 $grammar" '{hookSpecificOutput: {hookEventName: "PostToolUse", additionalContext: $ctx}}'
 	fi
 fi

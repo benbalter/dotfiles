@@ -1,0 +1,8 @@
+# macOS
+
+Managed in [benbalter/dotfiles](https://github.com/benbalter/dotfiles/blob/main/claude/rules/macos.md) and linked into `~/.claude/rules/` only on a Mac, so other machines don't load it. It adds to the global [`CLAUDE.md`](https://github.com/benbalter/dotfiles/blob/main/claude/CLAUDE.md).
+
+- Dotfiles are checked out at `~/.files`.
+- [Homebrew](https://brew.sh) is plain Homebrew at `/opt/homebrew`, owned by me (this Mac ran [Workbrew](https://workbrew.com) until 2026-10, so older notes may mention it). Never run `sudo brew` or chown that tree: files left owned by root or another user cause its "not writable" and lock errors, so fix the specific path brew names.
+- On my personal Mac, secrets live in 1Password. Use the [`op` CLI](https://developer.1password.com/docs/cli/) (e.g. `op run --env-file=.env`, where `.env` holds `op://` references, never secret values).
+- Git commits are SSH-signed through [1Password's `op-ssh-sign`](https://developer.1password.com/docs/ssh/git-commit-signing/) (set in [`.gitconfig.macos`](https://github.com/benbalter/dotfiles/blob/main/.gitconfig.macos)). If `git commit` fails with `1Password: failed to fill whole buffer` / `fatal: failed to write commit object`, the signing prompt timed out or wasn't approved, and the repo is fine. Rerun it once; if that times out too, tell me it's waiting on 1Password and rerun it on my next message, rather than looping. Don't disable signing or pass `--no-gpg-sign`. When a commit is chained with `git push` / `gh pr create`, check it succeeded first. Tags are signed too (`tag.gpgSign`), so `git tag` needs `-m`.

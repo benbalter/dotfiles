@@ -1,6 +1,6 @@
 # Global instructions
 
-Managed in [benbalter/dotfiles](https://github.com/benbalter/dotfiles) (public) and symlinked to `~/.claude/CLAUDE.md` and, for [OpenCode](https://opencode.ai), `~/.config/opencode/AGENTS.md`; edit the file the symlink points to, not the link. Don't put anything private here. The same dotfiles also set up Windows (see Windows below) and GitHub Codespaces, where the repo isn't at `~/.files` and nothing under macOS or Windows below applies.
+Managed in [benbalter/dotfiles](https://github.com/benbalter/dotfiles) (public) and symlinked to `~/.claude/CLAUDE.md` and, for [OpenCode](https://opencode.ai), `~/.config/opencode/AGENTS.md`; edit the file the symlink points to, not the link. Don't put anything private here. The same dotfiles also set up Windows and GitHub Codespaces, where the repo isn't at `~/.files` and none of the machine rules under Environment apply.
 
 How I like to work, write, and handle privacy is in [`preferences.md`](https://github.com/benbalter/dotfiles/blob/main/claude/preferences.md), linked to `~/.claude/rules/preferences.md`, where Claude Code loads it alongside this file (OpenCode loads it through `instructions` in [`opencode.json`](https://github.com/benbalter/dotfiles/blob/main/.config/opencode/opencode.json)). It's shared with claude.ai, where I paste it as my instructions (`script/claude-ai-prefs`), so keep it free of anything that only makes sense in Claude Code; Claude Code–specific additions go in the matching sections below. It's just as public as this file, so the "nothing private" rule covers it too: personal context for claude.ai (job, family, health) goes in claude.ai's memory or a private Project, not here.
 
@@ -18,31 +18,7 @@ How I like to work, write, and handle privacy is in [`preferences.md`](https://g
 - `gh api` prints an error body such as a 404 to stdout, so check its exit code, not whether it printed anything.
 - For multi-line scripts, commit messages, PR bodies, or any text with quotes, `$`, or backticks, use a quoted heredoc (`<<'EOF'`) so the shell doesn't expand or mangle it. Pass it via `-F -` / stdin rather than nesting it inside a double-quoted `-m "…"` argument. PR, issue, and MR bodies and comments are the exception: write those to a `.md` file and pass its path (`--body-file`, `--description-file`, or `-m "$(cat FILE)"` for `glab` notes), because the voice gate below has to read them.
 
-### macOS
-
-- Dotfiles are checked out at `~/.files`.
-- [Homebrew](https://brew.sh) is plain Homebrew at `/opt/homebrew`, owned by me (this Mac ran [Workbrew](https://workbrew.com) until 2026-10, so older notes may mention it). Never run `sudo brew` or chown that tree: files left owned by root or another user cause its "not writable" and lock errors, so fix the specific path brew names.
-- On my personal Mac, secrets live in 1Password. Use the [`op` CLI](https://developer.1password.com/docs/cli/) (e.g. `op run --env-file=.env`, where `.env` holds `op://` references, never secret values).
-- Git commits are SSH-signed through [1Password's `op-ssh-sign`](https://developer.1password.com/docs/ssh/git-commit-signing/) (set in [`.gitconfig.macos`](https://github.com/benbalter/dotfiles/blob/main/.gitconfig.macos)). If `git commit` fails with `1Password: failed to fill whole buffer` / `fatal: failed to write commit object`, the signing prompt timed out or wasn't approved, and the repo is fine. Rerun it once; if that times out too, tell me it's waiting on 1Password and rerun it on my next message, rather than looping. Don't disable signing or pass `--no-gpg-sign`. When a commit is chained with `git push` / `gh pr create`, check it succeeded first. Tags are signed too (`tag.gpgSign`), so `git tag` needs `-m`.
-
-### Windows
-
-- Dotfiles are checked out at `~/.files` (`%USERPROFILE%\.files`) and applied by `script/setup` from Git Bash, which hands off to [`windows/setup.ps1`](https://github.com/benbalter/dotfiles/blob/main/windows/setup.ps1), with the Windows-only config in [`windows/`](https://github.com/benbalter/dotfiles/tree/main/windows). The zsh, Homebrew, and macOS rules above don't apply. Admin-only settings live in [`windows/admin.ps1`](https://github.com/benbalter/dotfiles/blob/main/windows/admin.ps1), which I run elevated; launch it with `-ExecutionPolicy Bypass`.
-- Defender's Controlled Folder Access is on, and it silently blocks untrusted apps from writing to Documents and Desktop. When a write there does nothing and raises no error, that's why.
-- In WSL, a separate Linux clone sits at `~/.files`, set up by `install.sh`. The Windows checkout is `/mnt/c/Users/<me>/.files`; run `git.exe` there, not WSL's `git`, so line endings and 1Password signing match Windows.
-- Links need Developer Mode. If one turns out to be a plain file, don't edit the copy: rerun `script/setup`. `script/update` (winget, mise, plugins, writing-style) and `script/doctor` run there too.
-- Packages come from [`winget.json`](https://github.com/benbalter/dotfiles/blob/main/winget.json) through `winget import`. To add a tool, add it there and rerun `script/setup`, rather than a one-off `winget install`. Global npm CLIs still go through mise.
-- The Bash tool is Git Bash and the PowerShell tool is Windows PowerShell 5.1 (no `&&`, `?:`, or `-AsHashtable`). Hooks and the status line run in Git Bash, so `claude/` scripts stay POSIX `sh` with LF endings (the repo's `.gitattributes` forces LF).
-- Commits are SSH-signed through 1Password's `op-ssh-sign.exe` (`gpg.ssh.program` in the untracked `~/.gitconfig.local`), and git uses Windows OpenSSH to reach 1Password's agent. The macOS signing rules apply: rerun once on a timeout, never disable signing.
-- `paste-draft` needs macOS, so there's no clipboard gate here yet. Give drafts in the reply or a `.md` file instead of copying them.
-
-### Work Mac
-
-- `DOTFILES_PROFILE=work` in `~/.config/dotfiles/env` marks an employer-managed Mac (`echo $DOTFILES_PROFILE`). The macOS rules above still apply except where these say otherwise.
-- IT's MDM owns system settings, security tools, the proxy and certificates, and managed apps. Don't change, disable, or route around them; if one blocks a task, tell me.
-- 1Password isn't installed there, so `op` doesn't work and commits are signed with a local SSH key. Ask where a secret lives rather than assuming `op`, and don't copy personal secrets onto the machine.
-- Don't read browser profile files (Chrome's `Bookmarks`, `History`, `Cookies`, `Login Data`, or other browsers' equivalents). The Mac's security tooling flags it as infostealer behavior. Ask me for an export, or use Claude in Chrome.
-- The git hooks there block employer details in commits outside work repos. A block means reword the commit, not `--no-verify`.
+- Machine-specific rules live in [`claude/rules/`](https://github.com/benbalter/dotfiles/tree/main/claude/rules), and setup links only the ones that match the machine into `~/.claude/rules/`: [`macos.md`](https://github.com/benbalter/dotfiles/blob/main/claude/rules/macos.md) on a Mac, [`work-mac.md`](https://github.com/benbalter/dotfiles/blob/main/claude/rules/work-mac.md) on an employer-managed one, and [`windows.md`](https://github.com/benbalter/dotfiles/blob/main/claude/rules/windows.md) on Windows. None of them apply in GitHub Codespaces.
 
 ## Code
 
@@ -81,14 +57,7 @@ How I like to work, write, and handle privacy is in [`preferences.md`](https://g
 
 ## Cloudflare
 
-- I work at [Cloudflare](https://www.cloudflare.com) as a product manager for API experience, and I'm also a customer: my personal sites and DNS run on it. Keep the two apart. Personal projects use my personal accounts and tokens, work uses the work account, and neither's credentials touch the other. Before any write, check which account you're signed in to (`wrangler whoami`, `cf`'s profile, or the plugin's `whoami`); if it's the wrong one for the repo, stop and tell me.
-- In personal projects, work from Cloudflare's public docs and behavior, not anything learned from a work repo, tool, or conversation. The rules under Privacy in Claude Code below apply in both directions.
-- Zone and account config (DNS records, redirects, rules, WAF, Access, Gateway, email routing, alerts) belongs to my private [benbalter/dns](https://github.com/benbalter/dns) OpenTofu repo, the same way repo settings belong to github-settings. Change it there, never through the API, the dashboard, or the [Cloudflare plugin](https://github.com/cloudflare/skills)'s `execute` tool, even to pre-stage. Reads are fine.
-- Zone rules run after a Worker, so they can override what a site sets itself. When a header from a site's `_headers` isn't live, check the zone's rules in the dns repo before changing the site.
-- Sites run on [Workers](https://developers.cloudflare.com/workers/) and deploy from GitHub Actions, with each Worker's config and custom domains in that site's Wrangler config. Host new sites the same way.
-- Before writing Workers code or running `wrangler` or `cf`, load the matching `cloudflare:*` skill, and check current docs rather than memory: the platform changes faster than training data. Use Wrangler where the project has a Wrangler config and `cf` otherwise.
-- Check plan limits before designing around a feature, and say so when something needs a paid plan.
-- Keep a friction log. When a Cloudflare API, SDK, CLI, Terraform provider resource, or doc gets in the way (a wrong or missing doc, an error that doesn't say what to do, a token permission that can't be scoped, something only the dashboard can do), don't quietly work around it. Tell me in your summary and save it to that project's memory: the date, a minimal repro, expected versus actual, whether you verified it or inferred it, and any public issue that already covers it. Don't file an issue or contact support for me, and don't write my role into a commit or PR.
+- I work at Cloudflare as a product manager, and I'm also a customer: my personal sites and DNS run on it. Before any Cloudflare work in a personal project (`wrangler`, `cf`, Workers code, DNS or zone config, the Cloudflare plugin), load the [`cloudflare-customer`](https://github.com/benbalter/dotfiles/blob/main/claude/skills/cloudflare-customer/SKILL.md) skill. It covers keeping work and personal accounts apart, where zone config lives, and the friction log.
 
 ## Parallel sessions
 
