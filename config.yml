@@ -100,6 +100,8 @@ dotfile_links_common:
     dest: .claude/skills/credit-contributors
   - src: claude/skills/draft-for-paste
     dest: .claude/skills/draft-for-paste
+  - src: claude/skills/product-management
+    dest: .claude/skills/product-management
   - src: claude/skills/media-privacy-pass
     dest: .claude/skills/media-privacy-pass
   - src: claude/skills/roll-for-initiative
@@ -162,6 +164,8 @@ dotfile_links_windows:
     dest: .claude/skills/credit-contributors
   - src: claude/skills/draft-for-paste
     dest: .claude/skills/draft-for-paste
+  - src: claude/skills/product-management
+    dest: .claude/skills/product-management
   - src: claude/skills/media-privacy-pass
     dest: .claude/skills/media-privacy-pass
   - src: claude/skills/roll-for-initiative

@@ -75,6 +75,7 @@ mkdir -p "$HOME/.opencode"
 ln -sfn "$HOME/.claude/plans" "$HOME/.opencode/plan"
 link claude/skills/credit-contributors .claude/skills/credit-contributors
 link claude/skills/draft-for-paste .claude/skills/draft-for-paste
+link claude/skills/product-management .claude/skills/product-management
 link claude/skills/media-privacy-pass .claude/skills/media-privacy-pass
 link claude/skills/roll-for-initiative .claude/skills/roll-for-initiative
 link claude/skills/repo-and-ci-setup .claude/skills/repo-and-ci-setup
