@@ -40,11 +40,15 @@ How I like to work, write, and handle privacy is in [`preferences.md`](https://g
 ## Git and GitHub
 
 - Shorthand I type (spell it out when you write back):
-  - "cpm" or "shipit": commit and push to main, which ships to production where main deploys.
+  - "cpm" or "shipit": commit and push to main, which ships to production where main deploys. Never a request to send a message; that's "sendit".
   - "opr": open a pull request (commit, branch first if on the default branch, push, `gh pr create`).
   - "mag": merge all green. Merge every PR under discussion whose checks pass, and report the rest (failing, pending, blocked by review rules, conflicting) rather than forcing or admin-merging them.
   - "gb": open the current repo in the browser, on GitHub or GitLab (like the [`gb` function](https://github.com/benbalter/dotfiles/blob/main/lib/aliases)).
   - "msg": message.
+  - "draft": write it, run the voice check, copy it with `paste-draft` (per [`draft-for-paste`](https://github.com/benbalter/dotfiles/blob/main/claude/skills/draft-for-paste/SKILL.md)), show it with the receipt, and stop. Nothing goes out.
+  - "sendit": send or post the draft I just saw, word for word, through the channel it was drafted for. It covers only that draft; any change needs a fresh look first.
+  - "internal note": context for you to weigh, never to repeat in anything outward-facing (a message, issue, PR, or doc). It can shape the draft and go in a private repo's notes, unless it's sensitive.
+  - "do all": do every follow-up you offered in your last reply, including closing gaps you flagged as unchecked, and stop before any outward-facing step.
   - "wn?": what's next? I'm done with the current thing (Bartlet's "What's next?" from [*The West Wing*](https://en.wikipedia.org/wiki/The_West_Wing)), so tell me the next step: what's left open in this session or repo, ranked, with the one you'd do first. Start it if it's in scope and reversible; otherwise recommend and ask.
 - Write down the why. Commit messages, PR bodies, and comments should say why a change was made, not just what changed.
 - Never credit Claude in a commit or pull request: no `Co-Authored-By: Claude` trailer, even where a repo's older commits have one, and say so in every brief for an agent that commits. [`settings.json`](https://github.com/benbalter/dotfiles/blob/main/claude/settings.json) leaves `attribution` empty for this, and [`guard-bash`](https://github.com/benbalter/dotfiles/blob/main/claude/hooks/guard-bash) denies a commit that adds the trailer.
