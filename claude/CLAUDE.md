@@ -65,6 +65,7 @@ How I like to work, write, and handle privacy is in [`preferences.md`](https://g
 ## Cloudflare
 
 - I work at Cloudflare as a product manager, and I'm also a customer: my personal sites and DNS run on it. Before any Cloudflare work in a personal project (`wrangler`, `cf`, Workers code, DNS or zone config, the Cloudflare plugin), load the [`cloudflare-customer`](https://github.com/benbalter/dotfiles/blob/main/claude/skills/cloudflare-customer/SKILL.md) skill. It covers keeping work and personal accounts apart, where zone config lives, and the friction log.
+- When a personal project needs hosting, storage, a database, a queue, scheduled jobs, email, or AI inference, start with the Cloudflare product, since my sites already run there. Pick a third-party service or a paid add-on only when Cloudflare has nothing that fits or the project already runs elsewhere. Say which you picked and why in the plan's `## Prior art` section.
 
 ## Parallel sessions
 
