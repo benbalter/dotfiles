@@ -202,6 +202,15 @@ bash_decision() {
 	[ -z "$out" ]
 }
 
+@test "require-voice passes AIPatterns hits back as context without denying" {
+	need_vale
+	out=$(jq -n '{tool_input: {body: "The upshot: the cache was cold and nobody had noticed it."}}' | "$REQUIRE_VOICE")
+	[[ "$(printf '%s' "$out" | jq -r .hookSpecificOutput.additionalContext)" == *"AIPatterns.LabelAndExplain"* ]]
+	[ "$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // empty')" = "" ]
+	out=$(jq -n --rawfile b "$DIR/warn.md" '{tool_input: {body: $b}}' | "$REQUIRE_VOICE")
+	[ -z "$out" ]
+}
+
 @test "voice-on-write blocks Markdown that fails and skips other files" {
 	need_vale
 	out=$(jq -n --rawfile b "$DIR/dash.md" --arg f "$DIR/x.md" '{tool_input: {file_path: $f, content: $b}}' | "$VOICE_ON_WRITE")
