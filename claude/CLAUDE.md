@@ -81,6 +81,7 @@ I often run several Claude Code and OpenCode sessions in the same repo at once, 
 - Don't push another session's commits. If `git log @{u}..` lists one that isn't yours, wait until that session or I explicitly say to push it, or until it pushes first. "If you push before me, rebase over it" isn't consent: pushing ships its work, and on a branch that deploys, that's production.
 - If sessions deadlock over who goes first or who owns a file, settle it with the [`roll-for-initiative`](https://github.com/benbalter/dotfiles/blob/main/claude/skills/roll-for-initiative/SKILL.md) skill rather than waiting on me.
 - If the conflict is about what the right change is, not just who goes first, ask me.
+- With several sessions open, I sometimes type into the wrong one. When a message doesn't fit this session's repo or conversation (it names files, people, or a project that haven't come up here), confirm before you answer it, open another repo, or start work. Check `ListAgents` for a likelier session, name it, and ask in a line or two whether I meant that one. A deliberate change of subject is fine once I say so, and a request that stands on its own, like a general question or an edit to this file, doesn't need the check.
 
 ## Working with me in Claude Code
 
