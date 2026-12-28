@@ -15,3 +15,9 @@ Load the `writing-style` skill too when the draft is in my voice.
   - `Self-check:` each of writing-style's numbered items as passed, fixed (and what), or not applicable. Don't collapse them into "all passed".
   - A revision gets a fresh receipt.
 - Follow "Drafting text for me to paste" in `~/.claude/rules/preferences.md` (already in context, since Claude Code loads user rules every session) for skimmable structure and the prefilled Gmail and Google Calendar links. Those rules live there because claude.ai shares them.
+
+## The voice gate
+
+- It runs [`voice-check`](https://github.com/benbalter/dotfiles/blob/main/claude/bin/voice-check) (Vale with my [vale-styles](https://github.com/benbalter/vale-styles), at suggestion level) on drafts copied with [`paste-draft`](https://github.com/benbalter/dotfiles/blob/main/claude/bin/paste-draft), on PR, issue, and MR bodies and comments, release notes, and `gh api` bodies ([`guard-bash`](https://github.com/benbalter/dotfiles/blob/main/claude/hooks/guard-bash) and [`require-voice`](https://github.com/benbalter/dotfiles/blob/main/claude/hooks/require-voice)), and on Markdown files you write with Write or Edit ([`voice-on-write`](https://github.com/benbalter/dotfiles/blob/main/claude/hooks/voice-on-write); `guard-bash` denies shell redirection into `.md`, which would skip it).
+- Errors and dashes (an em dash, `--`, or a spaced ` - ` outside code) block. Warnings and suggestions don't, but the receipt has to say what you did with each.
+- Each gate also denies until the session has loaded `writing-style` (a Skill call or a typed `/writing-style`, found in the transcript by [`skill-loaded`](https://github.com/benbalter/dotfiles/blob/main/claude/bin/skill-loaded)). That check passes where there's no transcript or the skill isn't installed (OpenCode, Codespaces).

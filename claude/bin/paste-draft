@@ -77,6 +77,8 @@ elif mode == "gchat":
     html = re.sub(r"<p>(.*?)</p>\n?", r"\1<br><br>", html, flags=re.S)
     html = re.sub(r"(</[uo]l>)\n?", r"\1<br>", html)
     html = re.sub(r"(<br>)+$", "", html.rstrip())
+# Without a charset, Messages reads the HTML as Latin-1 and garbles accents and emoji.
+html = '<meta charset="utf-8">' + html
 open(f"{out}/draft.html", "w", encoding="utf-8").write(html)
 plain = re.sub(r"\[([^\]]+)\]\((\S+?)\)", r"\1 (\2)", text)
 plain = re.sub(r"(\*\*|__)(.+?)\1", r"\2", plain)

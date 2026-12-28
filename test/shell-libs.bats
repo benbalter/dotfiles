@@ -126,6 +126,27 @@ REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 	[ "$output" = "ran npm config get registry" ] || fail "$output"
 }
 
+@test "cl points every model slot at Ollama and leaks nothing into the shell" {
+	bin=$(mktemp -d)
+	printf '#!/bin/sh\necho %s\n' "'{\"qwen3.context_length\": 40960}'" >"$bin/curl"
+	printf '#!/bin/sh\nenv | grep -E "^(ANTHROPIC|CLAUDE_CODE)_"\necho "args $*"\n' >"$bin/claude"
+	chmod +x "$bin/curl" "$bin/claude"
+	run bash -c "PATH='$bin':\$PATH; LOCAL_MODEL=m1; . '$REPO_ROOT/lib/aliases'; cl -p hi; echo \"after=\${ANTHROPIC_AUTH_TOKEN:-}\""
+	for slot in ANTHROPIC_MODEL ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU,FABLE}_MODEL CLAUDE_CODE_SUBAGENT_MODEL; do
+		[[ "$output" == *"$slot=m1"* ]] || fail "$slot isn't m1: $output"
+	done
+	[[ "$output" == *"ANTHROPIC_BASE_URL=http://127.0.0.1:11434"* ]] || fail "$output"
+	[[ "$output" == *"CLAUDE_CODE_MAX_CONTEXT_TOKENS=40960"* ]] || fail "$output"
+	[[ "$output" == *"args --model m1 --permission-mode manual -p hi"* ]] || fail "$output"
+	[[ "$output" == *"after=" ]] || fail "leaked: $output"
+	# Ollama down: say so, and never fall through to the hosted claude.
+	printf '#!/bin/sh\nexit 7\n' >"$bin/curl"
+	run bash -c "PATH='$bin':\$PATH; . '$REPO_ROOT/lib/aliases'; cl"
+	rm -rf "$bin"
+	[ "$status" -eq 1 ] || fail "expected 1, got $status: $output"
+	[[ "$output" != *"args "* ]] || fail "reached claude: $output"
+}
+
 @test "lib/profile defaults to personal and skips nothing" {
 	home=$(mktemp -d)
 	run env -i HOME="$home" PATH="$PATH" sh -c "

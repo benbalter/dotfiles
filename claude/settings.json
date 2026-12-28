@@ -4,18 +4,18 @@
     "cloudflare@cloudflare": true,
     "typescript-lsp@claude-plugins-official": true,
     "security-guidance@claude-plugins-official": true,
-    "claude-md-management@claude-plugins-official": true,
+    "claude-md-management@claude-plugins-official": false,
     "impeccable@impeccable": true,
-    "ruby-lsp@claude-plugins-official": true,
+    "ruby-lsp@claude-plugins-official": false,
     "context7@claude-plugins-official": true,
     "ponytail@ponytail": true,
-    "agentic-actions-auditor@trailofbits": true,
-    "open-sourcing@trailofbits": true,
-    "supply-chain-risk-auditor@trailofbits": true,
-    "insecure-defaults@trailofbits": true,
-    "sharp-edges@trailofbits": true,
-    "git-cleanup@trailofbits": true,
-    "rea@rea": true
+    "agentic-actions-auditor@trailofbits": false,
+    "open-sourcing@trailofbits": false,
+    "supply-chain-risk-auditor@trailofbits": false,
+    "insecure-defaults@trailofbits": false,
+    "sharp-edges@trailofbits": false,
+    "git-cleanup@trailofbits": false,
+    "rea@rea": false
   },
   "extraKnownMarketplaces": {
     "cloudflare": {

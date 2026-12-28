@@ -46,4 +46,12 @@ $report" '{hookSpecificOutput: {
 		permissionDecision: "deny",
 		permissionDecisionReason: $reason
 	}}'
+elif [ "$rc" -eq 0 ]; then
+	# Pass the grammar and structural hits back, as voice-on-write does. The
+	# other Vale warnings would fire on most comments, so they stay out.
+	hits=$(printf '%s\n' "$report" | grep -E '(Harper|AIPatterns)\.' || true)
+	if [ -n "$hits" ]; then
+		jq -n --arg ctx "voice-check passed, but flagged these in the text you're posting. Harper hits are possible grammar damage (acronyms like \"an SDK\" are false positives), and AIPatterns hits are AI tells. If any are real, edit the post to fix them:
+$hits" '{hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $ctx}}'
+	fi
 fi
