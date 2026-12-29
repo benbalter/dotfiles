@@ -80,6 +80,22 @@ quiet() {
 	[[ "$output" != *"/clear"* ]] || fail "bare command: $output"
 }
 
+@test "evidence redacts credentials, even one the 300-character cut would split" {
+	# Built here so no scanner mistakes the fixture for a real token.
+	body=$(printf 'a1B2%.0s' 1 2 3 4 5 6 7 8 9)
+	prompt 1 "use ghp_$body ok"
+	prompt 1 "Authorization: Bearer $body ok"
+	prompt 1 "PASSWORD=$body ok"
+	prompt 1 "$(printf -- '-----BEGIN RSA PRIVATE KEY-----\n%s\n-----END RSA PRIVATE KEY----- ok' "$body")"
+	prompt 1 "$(printf '%0290d' 0) ghp_$body"
+	prompt 1 "the token budget: keep it short"
+	run "$REVIEW"
+	[ "$status" -eq 0 ] || fail "$output"
+	[[ "$output" != *a1B2* ]] || fail "printed a credential: $output"
+	[ "$(grep -c 'redacted\] ok' <<<"$output")" -eq 4 ] || fail "lost text around a credential: $output"
+	[[ "$output" == *"the token budget: keep it short"* ]] || fail "redacted ordinary prose: $output"
+}
+
 @test "--done starts the next window when the evidence was read" {
 	"$REVIEW" >/dev/null
 	echo $((NOW - 2 * 86400)) >"$STATE/read"

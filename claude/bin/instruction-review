@@ -75,14 +75,24 @@ evidence() {
 		exit 1
 	}
 
+	# A token pasted into one session shouldn't be copied into this one. Runs
+	# before the 300-character cut, which could leave half a token unmatched.
+	# shortcut: matches common formats only; use a scanner if one gets through.
+	# shellcheck disable=SC2016
+	redact='def redact:
+		gsub("-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(-----END [A-Z ]*PRIVATE KEY-----|$)"; "[redacted]"; "m")
+		| gsub("\\b(gh[a-z]_|github_pat_|glpat-|sk-|xox[a-z]-|AKIA|npm_|eyJ)[A-Za-z0-9_.-]{12,}"; "[redacted]")
+		| gsub("(?<k>\\bBearer\\s+)[^\\s\"\u0027]{8,}"; "\(.k)[redacted]"; "i")
+		| gsub("(?<k>(password|passwd|secret|token|api[_-]?key)[\"\u0027]?\\s*[=:]\\s*)[^\\s,]{6,}"; "\(.k)[redacted]"; "i");'
+
 	echo "# Prompts since $(jq -nr --argjson s "$since" '$s | strflocaltime("%Y-%m-%d")')"
 	echo "# date, project, session, first 300 characters"
 	# Bare slash commands (/clear) carry no correction.
-	jq -Rr --argjson s "$since" "$prompts"' | select(.timestamp / 1000 > $s)
+	jq -Rr --argjson s "$since" "$redact $prompts"' | select(.timestamp / 1000 > $s)
 		| select(.display | test("^\\s*(/\\S+)?\\s*$") | not)
 		| [(.timestamp / 1000 | floor | strflocaltime("%Y-%m-%d")),
 			(.project // "" | split("/") | last // ""), .sessionId // "",
-			(.display | gsub("\\s+"; " ") | .[0:300])] | join("\t")' "$history"
+			(.display | redact | gsub("\\s+"; " ") | .[0:300])] | join("\t")' "$history"
 
 	printf '\n# Feedback memories\n'
 	for file in "$claude"/projects/*/memory/*.md; do
