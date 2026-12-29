@@ -15,6 +15,7 @@ Load the `writing-style` skill too when the draft is in my voice.
   - `Self-check:` each of writing-style's numbered items as passed, fixed (and what), or not applicable. Don't collapse them into "all passed".
   - `Fact check:` each name, number, date, and link in the draft, and where you confirmed it.
   - `Empathy check:` how it reads to the person getting it, and to any team it names.
+  - `Taste check:` for a draft that recommends, decides, or proposes something, which line from the Taste section of `preferences.md` decided it and where the draft shows it, plus any line it cuts against and what that costs. Fix a conflict you can't justify. Otherwise "not applicable", since a thank-you or a scheduling note has no design decision in it.
   - A revision gets a fresh receipt.
 - Follow "Drafting text for me to paste" in `~/.claude/rules/preferences.md` (already in context, since Claude Code loads user rules every session) for skimmable structure and the prefilled Gmail and Google Calendar links. Those rules live there because claude.ai shares them.
 
