@@ -311,3 +311,8 @@ hook_scripts() {
 	jq -e '.hooks.PreToolUse[] | select(.matcher == "Bash") | .hooks[].command | test("guard-bash")' \
 		"$REPO_ROOT/claude/settings.json" >/dev/null || fail "guard-bash isn't wired to Bash in claude/settings.json"
 }
+
+@test "claude/settings.json runs instruction-review --due at session start" {
+	jq -e '.hooks.SessionStart[] | select(.matcher == "startup") | .hooks[].command | test("instruction-review --due$")' \
+		"$REPO_ROOT/claude/settings.json" >/dev/null || fail "hook not wired up"
+}

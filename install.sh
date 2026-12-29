@@ -80,6 +80,7 @@ link claude/skills/media-privacy-pass .claude/skills/media-privacy-pass
 link claude/skills/roll-for-initiative .claude/skills/roll-for-initiative
 link claude/skills/repo-and-ci-setup .claude/skills/repo-and-ci-setup
 link claude/skills/cloudflare-customer .claude/skills/cloudflare-customer
+link claude/skills/instruction-review .claude/skills/instruction-review
 link claude/bin/voice-check .local/bin/voice-check
 link claude/bin/paste-draft .local/bin/paste-draft
 link "Library/Application Support/com.mitchellh.ghostty/themes/catppuccin-latte.conf" \

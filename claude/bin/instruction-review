@@ -1,0 +1,131 @@
+#!/bin/sh
+# Gather what the instruction-review skill needs to suggest CLAUDE.md changes.
+# CLAUDE.md already told Claude to propose a rule when I repeat myself, but a
+# session only sees itself, and I usually repeat myself in a different one.
+# This reads the prompts from all of them.
+#
+# Usage: instruction-review                  print the evidence since the last review
+#        instruction-review --due            SessionStart hook: nudge if one is due
+#        instruction-review --snooze         no nudge for a week
+#        instruction-review --done           record the review
+#        instruction-review --decline TEXT   don't propose this again
+
+set -eu
+# shellcheck disable=SC3040
+(set -o pipefail) 2>/dev/null && set -o pipefail || true
+
+# jq on Windows ends lines with CRLF, leaving a \r on every $(jq -r ...)
+# value; -b, Windows-only, turns it off.
+case $(uname -s) in
+	MINGW* | MSYS* | CYGWIN*)
+		command -v jq >/dev/null && jq() { command jq -b "$@"; }
+		;;
+esac
+
+day=86400
+now=$(date +%s)
+claude="$HOME/.claude"
+history="$claude/history.jsonl"
+# Outside any repo: declined proposals can quote private prompts.
+state="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/instruction-review"
+
+# read_epoch FILE DEFAULT: DEFAULT if the file is missing or isn't a number.
+read_epoch() {
+	value=$(cat "$state/$1" 2>/dev/null || true)
+	case $value in
+		'' | *[!0-9]*) echo "$2" ;;
+		*) echo "$value" ;;
+	esac
+}
+
+# hold SECONDS: no nudge until then.
+hold() {
+	mkdir -p "$state" && echo $((now + $1)) >"$state/next-nudge"
+}
+
+due() {
+	# Headless runs (claude -p) would use up the day's nudge with nobody there
+	# to see it, and a Codespace's history is too short to review.
+	[ "${CLAUDE_CODE_ENTRYPOINT:-}" = cli ] || return 0
+	[ -z "${CODESPACES:-}" ] || return 0
+	[ -s "$history" ] || return 0
+	[ "$now" -ge "$(read_epoch next-nudge 0)" ] || return 0
+	# Held for a day before printing, so parallel sessions don't all ask, and
+	# an unwritable state directory means no nudge rather than one every time.
+	hold "$day" 2>/dev/null || return 0
+	echo "The weekly review of the user's CLAUDE.md files is due. It looks for corrections they repeated across sessions and suggests rule changes. After finishing their first request, offer it in one line. If they accept, use the instruction-review skill. If they say not this week, run: ~/.files/claude/bin/instruction-review --snooze"
+}
+
+evidence() {
+	command -v jq >/dev/null || {
+		echo "instruction-review: jq isn't installed" >&2
+		exit 1
+	}
+	[ -s "$history" ] || {
+		echo "instruction-review: no prompt history at $history" >&2
+		exit 1
+	}
+	since=$(read_epoch reviewed $((now - 14 * day)))
+
+	# Claude Code doesn't document this file's format. If it changes, say so
+	# instead of reporting a week with no corrections.
+	prompts='fromjson? | select((.display | type) == "string" and (.timestamp | type) == "number")'
+	[ -n "$(jq -Rn "first(inputs | $prompts | 1)" "$history")" ] || {
+		echo "instruction-review: can't read any prompts in $history; its format may have changed" >&2
+		exit 1
+	}
+
+	echo "# Prompts since $(jq -nr --argjson s "$since" '$s | strflocaltime("%Y-%m-%d")')"
+	echo "# date, project, session, first 300 characters"
+	# Bare slash commands (/clear) carry no correction.
+	jq -Rr --argjson s "$since" "$prompts"' | select(.timestamp / 1000 > $s)
+		| select(.display | test("^\\s*(/\\S+)?\\s*$") | not)
+		| [(.timestamp / 1000 | floor | strflocaltime("%Y-%m-%d")),
+			(.project // "" | split("/") | last // ""), .sessionId // "",
+			(.display | gsub("\\s+"; " ") | .[0:300])] | join("\t")' "$history"
+
+	printf '\n# Feedback memories\n'
+	for file in "$claude"/projects/*/memory/*.md; do
+		[ -f "$file" ] || continue
+		grep -q '^ *type: *feedback' "$file" || continue
+		printf '%s\t%s\n' "$file" "$(sed -n 's/^description: *//p' "$file")"
+	done
+
+	printf '\n# Words loaded into every session\n'
+	for file in "$claude/CLAUDE.md" "$claude"/rules/*.md; do
+		[ -f "$file" ] || continue
+		# With paths: in its front matter, a rule loads only for matching files.
+		! grep -q '^paths:' "$file" || continue
+		printf '%s\t%s\n' "$(wc -w <"$file" | tr -d ' ')" "$file"
+	done
+
+	printf '\n# Already declined\n'
+	cat "$state/declined" 2>/dev/null || true
+
+	# --done records when the evidence was read, not when the review ended, so
+	# prompts typed in between are in the next one.
+	mkdir -p "$state"
+	echo "$now" >"$state/read"
+}
+
+case ${1:-} in
+	'') evidence ;;
+	--due) due || true ;;
+	--snooze) hold $((7 * day)) ;;
+	--done)
+		hold $((7 * day))
+		read_epoch read "$now" >"$state/reviewed"
+		;;
+	--decline)
+		[ -n "${2:-}" ] || {
+			echo "usage: instruction-review --decline TEXT" >&2
+			exit 2
+		}
+		mkdir -p "$state"
+		printf '%s\t%s\n' "$(date +%Y-%m-%d)" "$2" >>"$state/declined"
+		;;
+	*)
+		sed -n '/^# Usage:/,/^$/s/^# \{0,1\}//p' "$0" >&2
+		exit 2
+		;;
+esac

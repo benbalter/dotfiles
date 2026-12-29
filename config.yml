@@ -110,6 +110,8 @@ dotfile_links_common:
     dest: .claude/skills/repo-and-ci-setup
   - src: claude/skills/cloudflare-customer
     dest: .claude/skills/cloudflare-customer
+  - src: claude/skills/instruction-review
+    dest: .claude/skills/instruction-review
   # The voice gate: guard-bash and the voice hooks call these, and so do I
   - src: claude/bin/voice-check
     dest: .local/bin/voice-check
@@ -174,6 +176,8 @@ dotfile_links_windows:
     dest: .claude/skills/repo-and-ci-setup
   - src: claude/skills/cloudflare-customer
     dest: .claude/skills/cloudflare-customer
+  - src: claude/skills/instruction-review
+    dest: .claude/skills/instruction-review
   # Machine rules: each machine loads only its own (see claude/CLAUDE.md)
   - src: claude/rules/windows.md
     dest: .claude/rules/windows.md
