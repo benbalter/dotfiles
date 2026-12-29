@@ -13,6 +13,8 @@ Load the `writing-style` skill too when the draft is in my voice.
 - End every draft you show me with a receipt, one line per item, so I can see the check ran:
   - `voice-check:` the counts `paste-draft` printed, and each warning, suggestion, and Harper grammar hit with what you did (fixed, kept and why, or false positive).
   - `Self-check:` each of writing-style's numbered items as passed, fixed (and what), or not applicable. Don't collapse them into "all passed".
+  - `Fact check:` each name, number, date, and link in the draft, and where you confirmed it.
+  - `Empathy check:` how it reads to the person getting it, and to any team it names.
   - A revision gets a fresh receipt.
 - Follow "Drafting text for me to paste" in `~/.claude/rules/preferences.md` (already in context, since Claude Code loads user rules every session) for skimmable structure and the prefilled Gmail and Google Calendar links. Those rules live there because claude.ai shares them.
 
