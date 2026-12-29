@@ -44,7 +44,7 @@
       "allowedVersions": "<3.15"
     },
     {
-      "description": "TypeScript 7 ships no tsserver, which typescript-language-server falls back to. Hold the global one below 7.",
+      "description": "TypeScript 7 ships no tsserver, which typescript-language-server falls back to (found through NODE_PATH in mise's [env]). Hold the global one below 7.",
       "matchDepNames": [
         "npm:typescript",
         "typescript"

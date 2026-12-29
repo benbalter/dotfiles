@@ -16,6 +16,15 @@ hook_env.chpwd_only = true
 # This replaces the old `shell_out = true`, renamed in mise 2026.7.
 package_manager = "npm"
 
+[env]
+# Lets typescript-language-server find the global typescript below. With no
+# typescript in the workspace, it falls back to require.resolve("typescript")
+# from its own install, but mise gives every npm tool its own prefix, so that
+# fails ("Could not find a valid TypeScript installation") unless NODE_PATH
+# points at typescript's prefix. The "6" is the symlink mise keeps to the
+# newest 6.x; change it here if the typescript pin moves to another major.
+NODE_PATH = "{{env.HOME}}/.local/share/mise/installs/npm-typescript/6/lib/node_modules"
+
 [tools]
 node = "26"
 python = "3.15.3"
@@ -38,9 +47,9 @@ go = "latest"
 "npm:npm-check-updates" = "latest"
 "npm:word-to-markdown" = "latest"
 "npm:wrangler" = "latest"
-# Language server for Claude Code's typescript-lsp plugin (falls back to the
-# global typescript when a project doesn't have its own; 7.x dropped tsserver,
-# so renovate.json holds this below 7)
+# Language server for Claude Code's typescript-lsp plugin. It falls back to
+# this global typescript when a project doesn't have its own, through NODE_PATH
+# in [env] above. 7.x dropped tsserver, so renovate.json holds this below 7.
 "npm:typescript-language-server" = "latest"
 "npm:typescript" = "6"
 # Installs the playbook's global Claude Code skills. Here like the other CLIs,
