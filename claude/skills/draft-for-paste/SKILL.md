@@ -11,6 +11,7 @@ Load the `writing-style` skill too when the draft is in my voice.
 - LinkedIn collapses the blank lines in pasted plain text, so copy a LinkedIn draft with `paste-draft --linkedin`, which spaces paragraphs with `<p><br></p>`. Google Chat drops paragraph spacing on a rich paste, so copy a Chat draft with `paste-draft --gchat`, which joins paragraphs with `<br><br>`.
 - `voice-check` passing isn't the self-check. Vale catches banned words and some shapes, but you have to catch most structural tells yourself: rule-of-three rhythm, colon setups, "X, not Y" contrasts, and same-shape paragraphs. Run the full self-check from `writing-style` on every draft.
 - End every draft you show me with a receipt, one line per item, so I can see the check ran:
+  - `Left out:` what you cut to keep the draft short, a few words each, so I can ask for any of it back.
   - `voice-check:` the counts `paste-draft` printed, and each warning, suggestion, and Harper grammar hit with what you did (fixed, kept and why, or false positive).
   - `Self-check:` each of writing-style's numbered items as passed, fixed (and what), or not applicable. Don't collapse them into "all passed".
   - `Fact check:` each name, number, date, and link in the draft, and where you confirmed it.
