@@ -97,7 +97,7 @@ refute_called() {
 	assert_called "claude plugin update on@market"
 	# Listing the plugins failed too, and is reported like any other step.
 	echo "$output" | grep -q 'claude plugin list --json' || fail "plugin list failure not reported: $output"
-	assert_called "npm ci"
+	assert_called "npm ci --no-audit --no-fund"
 	assert_called "bundle install"
 	assert_called "uv pip install --upgrade -r requirements.txt"
 	assert_called "ansible-galaxy collection install -r requirements.yml"
@@ -283,6 +283,18 @@ refute_called() {
 	refute_called "^gh repo clone"
 	[ "$(readlink "$FAKE_ROOT/.claude/skills/writing-style")" = "$FAKE_ROOT/projects/writing-style" ] ||
 		fail "skill not linked: $(ls -la "$FAKE_ROOT/.claude/skills" 2>&1)"
+}
+
+@test "update retries a failed vale sync once" {
+	mkdir -p "$FAKE_ROOT/projects/writing-style"
+	: >"$FAKE_ROOT/projects/writing-style/.vale.ini"
+	# Fails the first sync (a stalled download), succeeds the second.
+	STUBS="$STUBS"'
+		vale() { echo "vale $*" >>"$LOG"; [ -f "$LOG.vale" ] && return 0; : >"$LOG.vale"; return 1; }
+	'
+	run_update 0
+	[ "$status" -eq 0 ] || fail "update exited $status: $output"
+	[ "$(grep -c '^vale .* sync$' "$LOG")" -eq 2 ] || fail "expected two syncs; got:$(printf '\n%s' "$(cat "$LOG")")"
 }
 
 @test "update leaves a dirty writing-style clone alone" {

@@ -311,15 +311,23 @@ fi
 if [ -f "$WRITING_STYLE/.vale.ini" ] && command -v vale >/dev/null; then
 	echo "==> Syncing the writing-style skill's Vale styles..."
 	mkdir -p "$WRITING_STYLE/.github/styles"
-	step vale --config "$WRITING_STYLE/.vale.ini" sync
+	# One retry: GitHub's release download stalled for 30s (E103) on nights
+	# when nothing else was wrong, and the next run always synced fine.
+	vale_sync() {
+		vale --config "$WRITING_STYLE/.vale.ini" sync ||
+			vale --config "$WRITING_STYLE/.vale.ini" sync
+	}
+	step vale_sync
 fi
 
 if command -v npm >/dev/null; then
 	# `npm ci`, not `npm update`: these are only the repo's lint tools, and
 	# update rewrote the tracked package-lock.json nightly, leaving a dirty tree
 	# to commit by hand. Renovate owns version bumps; this just installs them.
+	# --no-audit: the nightly vulnerability block read like a failure in the
+	# log and isn't actionable here (Renovate again); `npm audit` still shows it.
 	echo "==> Installing npm packages..."
-	step npm ci
+	step npm ci --no-audit --no-fund
 fi
 
 # Not on Windows: mise's Ruby there is RubyInstaller without MSYS2, so the
