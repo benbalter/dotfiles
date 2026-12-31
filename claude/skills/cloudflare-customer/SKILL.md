@@ -5,8 +5,6 @@ description: How Ben's personal sites, DNS, and Workers run on Cloudflare, and h
 
 # Cloudflare, as a customer
 
-I work at Cloudflare, and I'm also a customer: my personal sites and DNS run on it.
-
 ## Keep the accounts apart
 
 - Personal projects use my personal accounts and tokens, work uses the work account, and neither's credentials touch the other. Before any write, check which account you're signed in to (`wrangler whoami`, `cf`'s profile, or the plugin's `whoami`); if it's the wrong one for the repo, stop and tell me.
@@ -14,14 +12,14 @@ I work at Cloudflare, and I'm also a customer: my personal sites and DNS run on 
 
 ## Where config lives
 
-- Zone and account config belongs to my private [benbalter/dns](https://github.com/benbalter/dns) OpenTofu repo, the same way repo settings belong to github-settings. Change it there, never through the API, the dashboard, or the Cloudflare plugin's `execute` tool, even to pre-stage. Reads are fine.
+- Zone and account config belongs to my private [benbalter/dns](https://github.com/benbalter/dns) OpenTofu repo, the same way repo settings belong to github-settings. Change it there, never through the API, the dashboard, or the Cloudflare plugin's `execute` tool. Reads are fine.
 - Zone rules run after a Worker, so they can override what a site sets itself. When a header from a site's `_headers` isn't live, check the zone's rules in the dns repo before changing the site.
 - Sites run on Workers and deploy from GitHub Actions, with each Worker's config and custom domains in that site's Wrangler config. Host new sites the same way.
 
 ## Building on it
 
 - Before writing Workers code or running `wrangler` or `cf`, load the matching `cloudflare:*` skill, and check current docs rather than memory: the platform changes faster than training data. Use Wrangler where the project has a Wrangler config and `cf` otherwise.
-- Check plan limits before designing around a feature, and say so when something needs a paid plan.
+- Check plan limits before designing around a feature. When you propose or deploy anything that needs a paid plan or bills by usage, give the expected monthly cost, what drives it, and whether it can be hard-capped.
 
 ## Keep a friction log
 
