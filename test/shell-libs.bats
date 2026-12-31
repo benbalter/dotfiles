@@ -139,6 +139,11 @@ REPO_ROOT="$(cd "$BATS_TEST_DIRNAME/.." && pwd)"
 	[[ "$output" == *"CLAUDE_CODE_MAX_CONTEXT_TOKENS=40960"* ]] || fail "$output"
 	[[ "$output" == *"args --model m1 --permission-mode manual -p hi"* ]] || fail "$output"
 	[[ "$output" == *"after=" ]] || fail "leaked: $output"
+	# A bigger window than the cap gets capped, on the default model.
+	printf '#!/bin/sh\necho %s\n' "'{\"m.context_length\": 1048576}'" >"$bin/curl"
+	run bash -c "PATH='$bin':\$PATH; unset LOCAL_MODEL; . '$REPO_ROOT/lib/aliases'; cl"
+	[[ "$output" == *"CLAUDE_CODE_MAX_CONTEXT_TOKENS=131072"* ]] || fail "$output"
+	[[ "$output" == *"args --model muse-glimmer-1.5 "* ]] || fail "$output"
 	# Ollama down: say so, and never fall through to the hosted claude.
 	printf '#!/bin/sh\nexit 7\n' >"$bin/curl"
 	run bash -c "PATH='$bin':\$PATH; . '$REPO_ROOT/lib/aliases'; cl"

@@ -174,14 +174,14 @@ npm() {
 }
 
 # cl: Claude Code on a local Ollama model, for when hosted credits run out:
-# `cl [claude args]`, with LOCAL_MODEL to pick the model (default qwen3.6).
+# `cl [claude args]`, with LOCAL_MODEL to pick the model (default muse-glimmer-1.5).
 # A subshell, so the exports never reach your shell. Every model slot
 # points at Ollama, so no side request (titles, compaction, subagents) goes to
 # Anthropic, and the placeholder token keeps it off your claude.ai sign-in. It
 # starts in manual mode because auto mode's safety check runs on Anthropic's
 # servers and fails behind Ollama; a --permission-mode you pass wins.
 cl() (
-	model="${LOCAL_MODEL:-qwen3.6}"
+	model="${LOCAL_MODEL:-muse-glimmer-1.5}"
 	host="http://127.0.0.1:11434"
 	if ! show=$(curl -fsS "$host/api/show" -d "{\"model\":\"$model\"}" 2>/dev/null); then
 		echo "cl: Ollama isn't answering on $host, or $model isn't pulled (ollama pull $model)." >&2
@@ -191,7 +191,9 @@ cl() (
 	export ANTHROPIC_MODEL="$model" ANTHROPIC_DEFAULT_OPUS_MODEL="$model" ANTHROPIC_DEFAULT_SONNET_MODEL="$model"
 	export ANTHROPIC_DEFAULT_HAIKU_MODEL="$model" ANTHROPIC_DEFAULT_FABLE_MODEL="$model" CLAUDE_CODE_SUBAGENT_MODEL="$model"
 	# Claude Code doesn't know local model IDs and would assume a 1M window; use Ollama's.
+	# Cap it at 128K, because memory use grows with context and long sessions crowd out everything else.
 	ctx=$(printf '%s' "$show" | grep -oE '"[a-z0-9_.]*context_length": *[0-9]+' | grep -oE '[0-9]+$' | head -1)
-	export CLAUDE_CODE_MAX_CONTEXT_TOKENS="${ctx:-32768}"
+	[ "${ctx:=32768}" -le 131072 ] || ctx=131072
+	export CLAUDE_CODE_MAX_CONTEXT_TOKENS="$ctx"
 	exec claude --model "$model" --permission-mode manual "$@"
 )
