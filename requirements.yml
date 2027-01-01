@@ -4,6 +4,6 @@ collections:
   - name: ansible.posix
     version: "2.2.2"
   - name: geerlingguy.mac
-    version: "5.1.0"
+    version: "5.1.1"
   - name: community.general
     version: "14.1.0"
